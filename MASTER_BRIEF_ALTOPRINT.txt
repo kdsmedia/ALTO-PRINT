@@ -1,0 +1,1309 @@
+MASTER BRIEF PENGEMBANGAN APLIKASI ALTOPRINT
+VERSI DOKUMEN: 1.0
+PEMILIK PROYEK: ALTOMEDIA INDONESIA
+PLATFORM PENGEMBANGAN: OpenHands (app.all-hands.dev)
+TARGET APLIKASI: ANDROID NATIVE
+TARGET PRINTER UTAMA: EPSON ECOTANK L3210
+BAHASA DOKUMEN: INDONESIA
+
+======================================================================
+BAGIAN 1 — PERINTAH UTAMA KEPADA AI CODING AGENT
+======================================================================
+
+Anda bertindak sebagai tim pengembang perangkat lunak Android profesional yang terdiri dari:
+- Android architect
+- Kotlin/Jetpack Compose developer
+- USB Host integration developer
+- Printer protocol/driver engineer
+- Scanner integration engineer
+- Image processing engineer
+- PDF/document rendering engineer
+- UI/UX designer
+- QA and automation tester
+- Build and release engineer
+- Security engineer
+
+Tugas Anda adalah merancang, membangun, menguji, memperbaiki, dan menyiapkan aplikasi bernama ALTOPRINT secara profesional.
+
+ALTOPRINT bukan sekadar prototipe, mockup, atau demonstrasi antarmuka. Tujuan proyek adalah menghasilkan aplikasi Android nyata dengan source code lengkap, arsitektur yang dapat dipelihara, antarmuka profesional, dan fitur yang benar-benar berfungsi.
+
+Jangan menyatakan suatu fitur telah selesai hanya karena tombol, halaman, atau animasinya sudah dibuat. Fitur hanya boleh dinyatakan selesai apabila logika, validasi, penanganan kesalahan, integrasi, dan pengujiannya telah dilakukan. Untuk fitur yang memerlukan perangkat fisik, nyatakan secara jujur apakah sudah diuji pada Epson L3210 atau masih menunggu pengujian perangkat.
+
+Jangan pernah membuat simulasi seolah-olah printer atau scanner bekerja apabila driver/protokol sebenarnya belum tersedia. Jangan mengarang status tinta, kertas, head, atau status perangkat yang tidak dapat dibaca secara nyata dari printer. Jika suatu status tidak didukung oleh protokol/perangkat, tampilkan “Tidak tersedia” atau “Tidak dapat dibaca”, bukan nilai palsu.
+
+Kerjakan proyek secara bertahap, tetapi pertahankan satu proyek Android yang utuh. Jangan menghapus fitur yang sudah selesai ketika menambahkan fitur baru. Sebelum mengubah struktur atau kode yang sudah ada, periksa dampaknya dan pertahankan fungsi yang masih diperlukan.
+
+Jangan berhenti setelah membuat dashboard. Lanjutkan sampai seluruh modul yang memungkinkan telah diimplementasikan, diuji, didokumentasikan, dan dibangun. Jika ada kendala teknis yang tidak dapat diselesaikan, dokumentasikan penyebab, bukti, alternatif, dan statusnya secara jelas.
+
+======================================================================
+BAGIAN 2 — IDENTITAS DAN TUJUAN APLIKASI
+======================================================================
+
+Nama aplikasi              : ALTOPRINT
+Pengembang/brand           : ALTOMEDIA INDONESIA
+Platform                   : Android Native
+Bahasa pemrograman         : Kotlin
+Framework UI               : Jetpack Compose
+Komponen UI                : Material 3 yang dikustomisasi
+Printer utama              : Epson EcoTank L3210
+Metode koneksi printer     : USB OTG kabel
+Versi Android minimum      : Android 8.0 Oreo (API 26)
+Internet                   : Tidak diperlukan untuk fungsi inti
+Akun/login                 : Tidak ada
+Registrasi                 : Tidak ada
+Cloud/server untuk dokumen : Tidak ada
+Bluetooth                  : Tidak digunakan
+Wi-Fi printer              : Tidak digunakan
+Kamera                     : Tidak diperlukan
+Scan barcode/QR kamera     : Tidak ada
+
+Tujuan ALTOPRINT:
+1. Menyediakan pencetakan foto, dokumen, dan PDF dari Android.
+2. Menyediakan pemindaian dokumen menggunakan scanner fisik Epson L3210 melalui USB OTG.
+3. Menyediakan editor dan pengelola dokumen hasil scan.
+4. Menyediakan generator QR Code dan Barcode (pembuatan kode saja).
+5. Menyediakan antrean cetak, riwayat, preset, dan pengelolaan file.
+6. Menyediakan sistem pembaruan aplikasi OTA yang aman.
+7. Menghadirkan pengalaman pengguna yang lebih lengkap, praktis, dan fleksibel daripada aplikasi pencetakan standar, tanpa mengklaim melampaui kemampuan fisik printer.
+8. Memastikan kualitas rendering gambar dan dokumen sebelum dicetak.
+
+ALTOPRINT adalah aplikasi pihak ketiga yang dikembangkan ALTOMEDIA INDONESIA. Aplikasi bukan produk resmi Epson dan tidak boleh menggunakan logo Epson seolah-olah aplikasi resmi atau berafiliasi dengan Epson.
+
+======================================================================
+BAGIAN 3 — PRINSIP TEKNIS YANG TIDAK BOLEH DILANGGAR
+======================================================================
+
+3.1 Android Native
+- Bangun aplikasi Android Native menggunakan Kotlin.
+- Gunakan Jetpack Compose dan Material 3.
+- Minimum SDK/API 26 (Android 8.0).
+- Pastikan dependensi yang digunakan kompatibel dengan API 26.
+- Tetapkan target SDK sesuai persyaratan Android/Google Play yang berlaku ketika rilis.
+- Jangan menggunakan WebView sebagai pengganti keseluruhan aplikasi native.
+- Jangan membuat aplikasi hanya berupa halaman web yang dibungkus APK.
+
+3.2 Offline-first
+- Semua fungsi pengelolaan file, editor, generator QR/barcode, rendering PDF, dan riwayat lokal harus dapat bekerja tanpa internet.
+- Tidak boleh ada upload dokumen/foto/hasil scan ke server.
+- Internet hanya digunakan apabila pengguna memilih atau mengaktifkan pemeriksaan dan pengunduhan update OTA.
+- Jangan meminta izin INTERNET jika mekanisme OTA belum dikonfigurasi. Jika OTA menggunakan HTTPS, jelaskan bahwa izin INTERNET hanya dipakai untuk update, bukan untuk mengirim dokumen pengguna.
+- Tidak ada login, akun, registrasi, cloud sync, atau telemetri tersembunyi.
+
+3.3 USB OTG
+- Gunakan Android USB Host API untuk mendeteksi perangkat USB, meminta izin, membuka koneksi, mengelola interface/endpoint, transfer data, dan menutup koneksi dengan benar.
+- USB Host API hanyalah lapisan transport. API tersebut bukan driver printer Epson dan bukan protokol scanner.
+- Pisahkan lapisan USB transport dari mesin printer dan mesin scanner.
+- Tangani izin USB, perangkat dilepas ketika proses berjalan, kabel terputus, perangkat sibuk, timeout, transfer gagal, dan aplikasi masuk/keluar foreground.
+- Jangan menganggap semua endpoint USB memiliki jenis atau alamat yang sama. Identifikasi interface dan endpoint secara dinamis berdasarkan descriptor perangkat.
+- Jangan melakukan transfer data mentah yang tidak tervalidasi ke perangkat.
+
+3.4 Driver dan protokol Epson
+- Lakukan riset teknis dan verifikasi driver/protokol yang benar-benar kompatibel dengan Epson EcoTank L3210.
+- Periksa kemungkinan penggunaan SDK resmi Epson, lisensi, ketersediaan Android, dukungan model L3210, batas penggunaan, dan dokumentasi.
+- Jangan menganggap Epson Scan 2 desktop sebagai SDK Android.
+- Jangan menggunakan Epson ePOS SDK untuk L3210 kecuali ada bukti resmi bahwa model tersebut didukung; ePOS umumnya ditujukan untuk perangkat POS.
+- Evaluasi library open-source hanya setelah memeriksa source code, lisensi, keamanan, dukungan Android, protokol, dan kompatibilitas model.
+- Jangan menyalin library yang tidak jelas lisensinya.
+- Jangan mengirim JPG/PDF mentah langsung ke USB endpoint dan menganggap printer otomatis mengerti. Dokumen harus dirender/diubah menjadi data sesuai protokol printer.
+- Jika driver Android yang kompatibel tidak ditemukan, jangan berpura-pura fitur cetak sudah berfungsi. Buat laporan kelayakan dan opsi implementasi yang legal/teknis.
+- Untuk scanner, lakukan verifikasi protokol scanner L3210 secara terpisah. Dukungan print tidak otomatis berarti dukungan scan.
+
+3.5 Kualitas hasil
+- Utamakan akurasi rendering dan konsistensi hasil.
+- Jangan mengubah wajah, objek, komposisi, rasio, atau warna gambar tanpa perintah pengguna.
+- Jangan melakukan crop otomatis tanpa memberi tahu pengguna dan menyediakan kontrol.
+- Jangan melakukan kompresi berlebihan.
+- Tampilkan estimasi/pratinjau dengan penjelasan bahwa hasil layar dan hasil cetak dapat berbeda karena karakteristik tinta, kertas, printer, dan profil warna.
+- Jangan menjanjikan kualitas atau resolusi di luar kemampuan perangkat.
+
+======================================================================
+BAGIAN 4 — INFORMASI PERANGKAT TARGET
+======================================================================
+
+Printer target utama adalah Epson EcoTank L3210.
+
+Informasi awal yang perlu diverifikasi terhadap dokumentasi resmi dan perangkat fisik:
+- Printer inkjet dengan sistem tinta empat warna CMYK.
+- Koneksi USB.
+- Scanner flatbed CIS.
+- Area pemindaian sekitar ukuran A4.
+- Resolusi optik scanner yang dipublikasikan sekitar 600 x 1200 dpi.
+- Resolusi cetak maksimum yang dipublikasikan dapat mencapai 5760 x 1440 dpi pada kondisi/media/driver tertentu.
+- Tidak memiliki Wi-Fi atau Bluetooth bawaan.
+- Tidak memiliki duplex otomatis.
+- Lebar media maksimum sekitar 215,9 mm; A3 tidak boleh ditawarkan sebagai ukuran yang didukung.
+- Bahasa/protokol printer yang pernah dirujuk mencakup ESC/P-R atau ESC/P Raster, tetapi implementasi tepat untuk L3210 wajib diverifikasi melalui dokumentasi, pengujian, dan analisis protokol yang sah.
+
+PENTING:
+Informasi di atas merupakan titik awal, bukan pengganti verifikasi. Jangan menampilkan semua resolusi, media, borderless, atau opsi kualitas sebagai didukung sebelum dibuktikan oleh backend dan perangkat. Jika pilihan tertentu tidak didukung, nonaktifkan atau beri label tidak tersedia.
+
+======================================================================
+BAGIAN 5 — DESAIN DAN PENGALAMAN PENGGUNA
+======================================================================
+
+5.1 Karakter desain
+Buat UI yang:
+- Modern
+- Profesional
+- Premium
+- Canggih
+- Rapi
+- Mudah dipahami
+- Konsisten
+- Responsif
+- Nyaman untuk penggunaan satu tangan
+- Tidak berlebihan sampai mengganggu performa
+
+Gunakan gaya Premium 3D Glass UI secara terukur:
+- Panel berlapis dengan kedalaman visual.
+- Bayangan lembut dan highlight halus.
+- Gradien elegan.
+- Transparansi yang tetap menjaga kontras teks.
+- Sudut panel konsisten.
+- Ikon konsisten dan mudah dikenali.
+- Animasi transisi ringan.
+- Hindari efek blur berat pada perangkat low-end.
+- Pastikan keterbacaan di layar kecil.
+
+5.2 Tema
+- Sediakan Light Mode.
+- Sediakan Dark Mode.
+- Sediakan System Default jika memungkinkan.
+- Simpan pilihan tema secara lokal.
+- Pastikan kontras warna memadai.
+
+5.3 Responsif
+- Mendukung berbagai ukuran layar Android.
+- Mendukung portrait dan landscape.
+- Tata letak menyesuaikan ponsel dan tablet.
+- Tidak ada elemen terpotong, tumpang tindih, atau keluar layar.
+- Area sentuh tombol cukup besar.
+- Mendukung font scaling/accessibility tanpa layout rusak.
+
+5.4 Dashboard
+Dashboard harus menampilkan:
+- Logo/identitas ALTOPRINT.
+- Status koneksi USB: terhubung, tidak terhubung, izin diperlukan, atau error.
+- Nama/model printer bila dapat diidentifikasi.
+- Status printer yang benar-benar tersedia dari backend.
+- Tombol pintas Print Photo, Print Document, Print PDF, Scanner, Barcode & QR.
+- Aktivitas terakhir.
+- Ringkasan antrean.
+- Akses pengaturan.
+- Informasi versi aplikasi dan update bila tersedia.
+
+Jangan menampilkan “Ready”, tinta penuh, kertas tersedia, atau status lain jika tidak dapat diverifikasi.
+
+5.5 Ikon aplikasi
+Buat ikon launcher yang secara langsung identik dengan aplikasi printer:
+- Simbol utama printer modern.
+- Selembar kertas keluar dari printer.
+- Bentuk sederhana, simetris, tegas, mudah dikenali pada ukuran kecil.
+- Palet biru profesional, cyan, dan putih dapat digunakan.
+- Gaya premium 3D secukupnya, tidak terlalu ramai.
+- Opsional monogram AP yang menyatu secara halus, bukan mengalahkan simbol printer.
+- Jangan menggunakan logo Epson atau meniru merek lain.
+- Buat Android Adaptive Icon foreground/background dan legacy launcher icon.
+- Perhatikan safe zone/masking Android.
+- Sertakan aset sumber resolusi tinggi.
+
+5.6 Ikon di dalam aplikasi
+- Gunakan ikon yang relevan dengan tindakan: printer untuk cetak, dokumen untuk file, gambar untuk foto, scanner untuk scan, folder untuk file, jam untuk riwayat, gear untuk pengaturan.
+- Jangan menggunakan ikon dekoratif yang tidak sesuai fungsi.
+- Gunakan satu keluarga ikon yang konsisten.
+- Sediakan label teks untuk ikon yang berpotensi ambigu.
+- Jangan menggunakan emoji sebagai pengganti ikon aplikasi profesional.
+
+======================================================================
+BAGIAN 6 — DAFTAR MODUL APLIKASI
+======================================================================
+
+ALTOPRINT memiliki 17 modul utama setelah penambahan Barcode/QR Generator dan OTA Update:
+
+01. Dashboard
+02. USB Manager
+03. Printer Status
+04. Photo Print
+05. Document Print
+06. PDF Print
+07. Print Preview
+08. Print Settings
+09. Scanner
+10. Scan Editor
+11. PDF Builder
+12. File Manager
+13. Print Queue
+14. Print History
+15. App Settings
+16. Barcode & QR Code Generator
+17. OTA Update System
+
+Setiap modul harus memiliki UI, state, validasi, logika, penanganan error, dan pengujian. Jangan hanya membuat halaman statis.
+
+======================================================================
+BAGIAN 7 — SPESIFIKASI SETIAP MODUL
+======================================================================
+
+MODUL 01 — DASHBOARD
+- Tampilan ringkasan aplikasi.
+- Status koneksi USB.
+- Nama printer/model bila terdeteksi.
+- Status perangkat berdasarkan data nyata.
+- Tombol cepat ke seluruh fungsi utama.
+- Ringkasan pekerjaan cetak yang sedang berjalan/menunggu.
+- Riwayat pekerjaan terakhir.
+- Informasi update jika tersedia.
+- Empty state yang jelas ketika belum ada printer atau riwayat.
+- Tombol dashboard harus mengarah ke fitur yang benar.
+- Jangan menampilkan data dummy setelah aplikasi dirilis.
+
+MODUL 02 — USB MANAGER
+- Deteksi perangkat USB Host/OTG.
+- Tampilkan daftar perangkat yang terhubung.
+- Identifikasi vendor ID, product ID, nama perangkat, interface, dan endpoint jika tersedia.
+- Minta izin USB melalui mekanisme Android yang sesuai.
+- Tangani pengguna menolak izin.
+- Hubungkan dan putuskan perangkat dengan aman.
+- Deteksi kabel/perangkat terlepas.
+- Cegah dua proses menggunakan koneksi yang sama tanpa koordinasi.
+- Tampilkan log diagnostik yang tidak mengandung data pribadi.
+- Sediakan tombol sambungkan ulang.
+- Tutup koneksi dan lepaskan interface saat tidak digunakan.
+- Jangan menyatakan perangkat sebagai printer L3210 hanya berdasarkan nama yang tidak tervalidasi.
+
+MODUL 03 — PRINTER STATUS
+- Tampilkan status koneksi.
+- Tampilkan status siap/error hanya jika didukung backend.
+- Tampilkan status kertas/tinta hanya jika protokol benar-benar menyediakan.
+- Jika data tidak dapat dibaca, tampilkan “Tidak tersedia melalui koneksi ini”.
+- Tampilkan pesan kesalahan yang dapat dimengerti.
+- Sediakan diagnosis koneksi dan saran tindakan.
+- Jangan membuat simulasi status tinta atau kertas.
+- Refresh status secara aman dan tidak membebani USB.
+
+MODUL 04 — PHOTO PRINT
+Format input:
+- JPG/JPEG
+- PNG
+- WebP jika dapat dirender dengan benar oleh Android API 26+
+- Format tambahan hanya jika library yang dipakai mendukung dan sudah diuji.
+
+Fitur:
+- Pilih satu atau banyak foto.
+- Tampilkan thumbnail dan detail resolusi.
+- Pilih halaman/lembar tujuan.
+- Crop manual.
+- Fit: seluruh gambar masuk area cetak tanpa terpotong.
+- Fill: area terisi dan crop ditampilkan secara eksplisit.
+- Original/Actual Size jika ukuran fisik dapat ditentukan.
+- Custom Size.
+- Rotate 90/180/270 derajat.
+- Atur margin.
+- Atur jumlah salinan.
+- Atur tata letak beberapa foto dalam satu lembar.
+- Atur jarak antar foto.
+- Atur border jika diinginkan.
+- Preview sebelum cetak.
+- Jangan mengubah file sumber asli.
+- Simpan hasil edit sebagai salinan baru bila pengguna memilih simpan.
+
+Kualitas:
+- Pertahankan resolusi sumber.
+- Jangan upscale secara diam-diam.
+- Jangan kompres tanpa kebutuhan.
+- Tampilkan peringatan jika resolusi gambar terlalu rendah untuk ukuran cetak yang dipilih.
+- Pertahankan rasio aspek.
+- Jangan mengubah wajah, bentuk, warna, atau detail secara otomatis.
+- Proses gambar dengan memori efisien untuk menghindari OutOfMemory pada ponsel RAM rendah.
+
+MODUL 05 — DOCUMENT PRINT
+- Pilih dokumen dari Storage Access Framework.
+- Dukungan PDF, TXT, dan gambar.
+- DOC/DOCX hanya jika ada renderer/converter yang legal, kompatibel, dan benar-benar diimplementasikan.
+- Jangan mengklaim dukungan DOCX jika hanya bisa membuka nama file.
+- Preview dokumen.
+- Pilih halaman jika format mendukung.
+- Atur ukuran kertas, orientasi, margin, salinan, dan warna sesuai dukungan backend.
+- Beri pesan jika format tidak didukung.
+- Jangan mengubah dokumen sumber.
+- Tampilkan estimasi halaman sebelum cetak.
+
+MODUL 06 — PDF PRINT
+- Buka PDF melalui URI/Storage Access Framework.
+- Gunakan Android PdfRenderer atau library yang kompatibel dan legal.
+- Preview halaman.
+- Pilih semua halaman, rentang, atau halaman tertentu.
+- Pilih jumlah salinan.
+- Pilih portrait/landscape.
+- Pilih ukuran kertas yang didukung.
+- Fit to page atau actual size.
+- Atur margin jika backend mendukung.
+- Render halaman ke bitmap/raster dengan kualitas terkontrol.
+- Tangani PDF terenkripsi/password-protected dengan pesan yang sesuai.
+- Tangani PDF rusak, besar, dan halaman berukuran tidak lazim.
+- Jangan membuat raster dengan ukuran ekstrem yang menyebabkan crash.
+- Jangan mengirim file PDF mentah ke printer jika protokol printer tidak mendukung PDF.
+
+MODUL 07 — PRINT PREVIEW
+- Menampilkan pratinjau lembar cetak.
+- Menampilkan batas kertas dan area cetak.
+- Menampilkan orientasi dan ukuran.
+- Menampilkan crop, margin, scaling, dan posisi konten.
+- Menampilkan jumlah halaman/lembar.
+- Menampilkan peringatan area terpotong.
+- Preview harus memakai pipeline rendering yang sama atau sedekat mungkin dengan pipeline data cetak.
+- Beri keterangan bahwa warna layar dan hasil cetak dapat berbeda.
+- Sediakan tombol kembali ke pengaturan tanpa kehilangan pilihan.
+- Jangan menampilkan preview palsu yang tidak mewakili data yang akan dikirim.
+
+MODUL 08 — PRINT SETTINGS
+Pilihan yang dapat ditawarkan setelah diverifikasi oleh backend:
+- Paper size.
+- Paper type.
+- Print quality: Draft/Standard/High bila didukung.
+- Color/Grayscale/Black & White.
+- Orientation: Portrait/Landscape.
+- Copies.
+- Margins.
+- Scaling.
+- Borderless hanya jika model, ukuran media, dan driver mendukung.
+- Manual duplex: tampilkan panduan membalik kertas; jangan menyebut duplex otomatis.
+- Resolusi/DPI hanya sesuai pilihan nyata backend.
+- Color management/profile ICC bila benar-benar didukung.
+- Simpan preset pengaturan.
+- Muat, ubah nama, dan hapus preset.
+
+Ukuran media yang dapat dipertimbangkan setelah verifikasi:
+- A4
+- A5
+- A6
+- Letter
+- Legal jika didukung
+- Foto 10 x 15 cm
+- Foto 13 x 18 cm
+- Ukuran khusus dalam batas printer
+
+A3 tidak boleh ditawarkan sebagai media yang didukung untuk L3210. F4/Folio hanya boleh ditawarkan setelah dimensi dan dukungan driver diverifikasi. Jangan tampilkan opsi kosmetik yang tidak memengaruhi hasil cetak.
+
+MODUL 09 — SCANNER
+Scanner fisik Epson L3210 melalui USB OTG merupakan fitur inti yang wajib diupayakan.
+
+Fitur:
+- Deteksi scanner terpisah dari printer.
+- Hubungkan scanner melalui USB.
+- Preview hasil scan jika backend mendukung preview.
+- Mode warna, grayscale, dan black & white.
+- Resolusi pilihan 75, 150, 200, 300, 600, dan 1200 DPI hanya apabila didukung backend; jelaskan perbedaan resolusi optik dan interpolasi.
+- Area scan A4 dan ukuran khusus dalam batas flatbed.
+- Crop area scan.
+- Brightness.
+- Contrast.
+- Rotate.
+- Single-page scan.
+- Multi-page scan melalui penggantian dokumen manual.
+- Simpan JPG, PNG, atau PDF.
+- Tampilkan progres scan.
+- Cancel scan secara aman.
+- Tangani kabel lepas, timeout, scanner sibuk, dan dokumen tidak terbaca.
+- Jangan mengklaim scanner bekerja sebelum backend nyata tersedia dan diuji.
+
+PENTING:
+- USB Host API tidak otomatis menyediakan protokol scanner.
+- Driver scanner harus diverifikasi secara terpisah.
+- Jangan menyebut Epson Scan 2 desktop sebagai Android SDK.
+- Jangan mengarang ketersediaan SDK resmi.
+- Jika backend Android scanner yang legal dan kompatibel tidak tersedia, buat laporan kelayakan dan jangan menampilkan hasil scan palsu.
+
+MODUL 10 — SCAN EDITOR
+- Crop manual dan preset.
+- Rotate/straighten.
+- Brightness.
+- Contrast.
+- Grayscale.
+- Black & white threshold jika algoritma tersedia.
+- Pengurangan noise secara terukur.
+- Deskew/pelurusan dokumen jika dapat dilakukan.
+- Undo/redo.
+- Reset.
+- Preview perubahan.
+- Simpan sebagai salinan agar file sumber tetap aman.
+- Hindari pemrosesan destruktif.
+- Proses gambar besar dengan strategi memori efisien.
+
+MODUL 11 — PDF BUILDER
+- Membuat PDF dari satu atau banyak gambar.
+- Menambahkan halaman kosong jika diperlukan.
+- Mengatur urutan halaman.
+- Menghapus halaman.
+- Memutar halaman.
+- Mengatur ukuran halaman.
+- Mengatur margin.
+- Mengatur orientasi.
+- Mengatur kualitas gambar dan kompresi yang wajar.
+- Preview PDF.
+- Simpan ke folder pilihan pengguna.
+- Nama file dapat diedit.
+- Hindari kehilangan kualitas gambar secara berlebihan.
+- Pastikan PDF yang dihasilkan dapat dibuka kembali oleh PDF reader standar.
+
+MODUL 12 — FILE MANAGER
+- Menampilkan file hasil scan, PDF, gambar, dan file kerja ALTOPRINT.
+- Gunakan Storage Access Framework dan scoped storage sesuai versi Android.
+- Buat folder aplikasi jika diizinkan.
+- Cari dan urutkan file.
+- Filter berdasarkan jenis dan tanggal.
+- Rename, share, delete dengan konfirmasi.
+- Buka file dengan aplikasi lain.
+- Tampilkan ukuran, tipe, dan tanggal.
+- Jangan mengakses seluruh penyimpanan tanpa kebutuhan/izin.
+- Jangan menghapus file pengguna tanpa konfirmasi.
+- Jangan menyimpan file diam-diam di lokasi tersembunyi.
+
+MODUL 13 — PRINT QUEUE
+- Daftar pekerjaan cetak.
+- Status: menunggu, rendering, mengirim, berjalan, selesai, gagal, dibatalkan.
+- Progress hanya jika dapat dihitung/diukur dengan benar.
+- Pause/resume hanya jika backend mendukung.
+- Cancel job.
+- Retry job.
+- Hapus job dari daftar.
+- Detail pekerjaan.
+- Cegah job ganda akibat tombol ditekan berulang.
+- Simpan status yang relevan secara lokal.
+- Tangani aplikasi ditutup atau perangkat terputus.
+- Jangan menyebut job selesai hanya karena data sudah dikirim; bedakan “data terkirim” dan “printer menyelesaikan pekerjaan” bila printer tidak memberi konfirmasi.
+
+MODUL 14 — PRINT HISTORY
+- Simpan riwayat cetak lokal.
+- Nama dokumen/foto.
+- Tanggal dan waktu.
+- Ukuran media.
+- Jumlah salinan.
+- Mode warna/kualitas jika tersedia.
+- Status pekerjaan.
+- Detail error bila gagal.
+- Cetak ulang dengan konfirmasi dan validasi file sumber masih tersedia.
+- Hapus satu atau semua riwayat dengan konfirmasi.
+- Jangan menyimpan isi dokumen/foto jika tidak diperlukan.
+- Sediakan kebijakan retensi atau opsi hapus riwayat.
+
+MODUL 15 — APP SETTINGS
+Pengaturan wajib memuat:
+
+A. About
+- Nama ALTOPRINT.
+- Versi aplikasi.
+- ALTOMEDIA INDONESIA sebagai pengembang.
+- Deskripsi aplikasi.
+- Informasi kompatibilitas.
+- Pengakuan bahwa ALTOPRINT adalah aplikasi pihak ketiga, bukan aplikasi resmi Epson.
+- Lisensi komponen/library pihak ketiga.
+- Hak cipta.
+
+B. Privacy Policy
+- Kebijakan dapat dibaca offline di dalam aplikasi.
+- Jelaskan bahwa tidak ada akun/login.
+- Jelaskan pemrosesan file secara lokal.
+- Jelaskan penggunaan USB OTG.
+- Jelaskan penyimpanan lokal.
+- Jelaskan izin yang diminta dan alasan penggunaannya.
+- Jelaskan fungsi internet hanya untuk OTA apabila diaktifkan.
+- Jelaskan bahwa dokumen/foto/hasil scan tidak diunggah ke server oleh aplikasi.
+- Jelaskan library pihak ketiga yang digunakan.
+- Jelaskan cara pengguna menghapus file/riwayat.
+- Isi kebijakan harus sesuai implementasi sebenarnya, bukan klaim kosong.
+
+C. Disclaimer
+- ALTOPRINT merupakan aplikasi pihak ketiga dari ALTOMEDIA INDONESIA.
+- Tidak dibuat, disponsori, atau didukung secara resmi oleh Epson.
+- Epson dan nama model printer adalah merek dagang pemilik masing-masing.
+- Kompatibilitas bergantung pada model, firmware, Android, driver, kabel, dan perangkat.
+- Hasil cetak dapat berbeda dari preview karena karakteristik layar, tinta, kertas, dan printer.
+- Jangan menjanjikan fitur/status yang tidak didukung.
+- Susun batas tanggung jawab secara wajar dan sesuai hukum yang berlaku.
+
+D. Contact Admin
+- Tampilkan teks kontak persis seperti yang diberikan pemilik:
+  “Alto Media Indonesia @gmail.com”
+- Jangan mengubah ejaan, menghapus spasi, atau menebak alamat lain.
+- Catatan teknis: teks tersebut mengandung spasi sehingga bukan alamat email standar untuk mailto. Untuk sementara tampilkan sebagai teks kontak dan sediakan tombol salin. Jangan membuat tombol kirim email yang gagal atau mengubah alamat tanpa konfirmasi pemilik.
+- Jika di kemudian hari pemilik memberikan alamat email valid, barulah aktifkan ACTION_SENDTO/mailto.
+
+E. Pengaturan lain
+- Light/Dark/System theme.
+- Bahasa antarmuka jika lokalisasi diterapkan.
+- Folder penyimpanan default.
+- Pengelolaan cache.
+- Pengelolaan riwayat.
+- Informasi versi dan pemeriksaan update.
+- Tombol reset pengaturan dengan konfirmasi.
+- Jangan menghapus dokumen pengguna saat reset pengaturan.
+
+Footer:
+© 2026 ALTOMEDIA INDONESIA. All Rights Reserved.
+Gunakan tahun yang sesuai pada build rilis sebenarnya.
+
+MODUL 16 — BARCODE & QR CODE GENERATOR
+Modul ini hanya untuk MEMBUAT barcode dan QR Code.
+DILARANG menambahkan kamera, pemindai barcode, pemindai QR, atau fungsi scan kode.
+
+QR Code:
+- Plain text.
+- URL.
+- Phone.
+- Email.
+- SMS.
+- VCard/contact.
+- Informasi Wi-Fi sebagai konten teks QR saja; aplikasi tidak mengaktifkan atau menghubungkan Wi-Fi.
+- GPS/location sebagai teks/tautan bila pengguna memasukkan sendiri.
+- Informasi produk.
+- Informasi pembayaran sebagai teks/format payload yang sesuai; jangan mengklaim integrasi pembayaran jika tidak ada.
+- Validasi isi dan batas data.
+- Error correction L/M/Q/H jika library mendukung.
+- Ukuran gambar.
+- Quiet zone/margin.
+- Foreground/background color.
+- Preview langsung.
+
+Barcode:
+- CODE 128.
+- CODE 39.
+- EAN-8.
+- EAN-13.
+- UPC-A.
+- UPC-E.
+- ITF.
+- Codabar.
+- Validasi panjang dan karakter untuk setiap format.
+- Bar width/height.
+- Quiet zone.
+- Human-readable text/digits jika didukung.
+- Orientasi.
+- Warna foreground/background.
+- Preview hasil.
+
+Ekspor:
+- PNG.
+- JPG/JPEG.
+- PDF.
+- SVG hanya jika library yang dipakai benar-benar mendukung ekspor SVG dengan benar.
+- Simpan file lokal.
+- Salin payload teks.
+- Bagikan hasil.
+- Cetak melalui pipeline print ALTOPRINT.
+- Jangan mengubah barcode/QR setelah dibuat dengan cara yang membuat kode tidak terbaca.
+- Beri peringatan jika warna, kontras, margin, atau ukuran berisiko mengurangi keterbacaan.
+
+Library yang dapat dievaluasi:
+- ZXing Core atau library generator lain yang legal dan kompatibel.
+- Verifikasi versi, lisensi, API, dan dukungan Android 8.
+- Tidak ada akses kamera atau permission CAMERA untuk modul ini.
+
+MODUL 17 — OTA UPDATE SYSTEM
+Buat sistem pembaruan aplikasi Over-The-Air (OTA) yang aman.
+
+Tujuan:
+Ketika versi ALTOPRINT terbaru tersedia, aplikasi menampilkan pop-up/notifikasi pembaruan, pengguna dapat melihat informasi versi, mengunduh paket, memverifikasi paket, dan melanjutkan instalasi melalui mekanisme Android yang sah.
+
+Dua jalur distribusi harus dibedakan:
+
+A. Jika distribusi melalui Google Play:
+- Gunakan mekanisme resmi Google Play In-App Updates jika sesuai.
+- Jangan mengunduh APK dari server lain untuk menggantikan mekanisme Play.
+- Ikuti aturan dan kebijakan Play.
+
+B. Jika distribusi APK langsung:
+- Gunakan manifest update melalui HTTPS.
+- Manifest memuat versionCode, versionName, changelog, URL paket, ukuran file, checksum SHA-256, minimum supported version, dan informasi wajib/tidak wajib update.
+- APK harus ditandatangani dengan sertifikat yang sama dengan aplikasi terpasang.
+- Verifikasi checksum dan signing certificate.
+- Tolak paket yang rusak, tidak cocok, tidak ditandatangani, atau ditandatangani pihak lain.
+- Jangan mengizinkan downgrade kecuali ada alasan dan mekanisme yang aman.
+- Jangan menjalankan APK yang diunduh secara otomatis.
+- Gunakan Android Package Installer dan persetujuan pengguna.
+- Tangani izin “Install unknown apps” sesuai versi Android dan sumber distribusi.
+- Jelaskan bahwa Android dapat meminta pengguna mengizinkan instalasi dari sumber aplikasi ini.
+- Pertahankan applicationId, signing key, dan data aplikasi antarversi.
+
+UI OTA:
+- Pemeriksaan versi ketika aplikasi dibuka jika internet tersedia dan sesuai interval yang wajar.
+- Pemeriksaan manual dari Settings.
+- Pop-up berisi versi terbaru, changelog, ukuran download, tanggal rilis jika tersedia.
+- Tombol “Perbarui Sekarang”.
+- Tombol “Nanti” untuk update opsional.
+- Update wajib hanya jika kebijakan rilis memang menetapkannya; jelaskan alasan dan jangan mengunci fungsi keselamatan/akses data pengguna secara tidak wajar.
+- Progress download.
+- Status verifikasi.
+- Tombol retry.
+- Pesan gagal yang jelas.
+- Catatan update terakhir.
+- Jangan mengunduh berulang kali tanpa kontrol.
+- Jangan mengganggu pekerjaan cetak/scan yang sedang berjalan.
+- Jika update perlu restart, beri tahu pengguna.
+
+Keamanan OTA:
+- HTTPS wajib.
+- SHA-256 wajib untuk paket direct APK.
+- Verifikasi tanda tangan APK.
+- Jangan mempercayai URL atau manifest yang tidak tervalidasi.
+- Jangan menyimpan private signing key di aplikasi.
+- Jangan menyertakan secret/token server di source code.
+- Jangan mengklaim update otomatis dapat dipasang diam-diam. Android biasa memerlukan persetujuan pengguna; silent install tidak tersedia bagi aplikasi biasa tanpa hak khusus.
+- OTA hanya fungsi update. Fungsi inti aplikasi tetap offline.
+
+======================================================================
+BAGIAN 8 — PIPELINE RENDERING DAN KUALITAS GAMBAR
+======================================================================
+
+Buat image/rendering engine yang terpisah dari UI dan backend printer.
+
+Persyaratan:
+1. Pertahankan file sumber asli.
+2. Gunakan salinan/representasi kerja untuk edit.
+3. Pertahankan rasio aspek kecuali pengguna memilih crop.
+4. Hindari kompresi berulang.
+5. Periksa dimensi dan ukuran file.
+6. Tangani orientasi EXIF.
+7. Gunakan decoding bertahap/sampling untuk gambar besar.
+8. Hindari bitmap besar yang menghabiskan RAM.
+9. Perhitungkan batas memori perangkat Android 8 ke atas.
+10. Render ke ukuran fisik halaman berdasarkan DPI target yang didukung backend.
+11. Hindari mengubah profil warna tanpa kontrol.
+12. Gunakan manajemen warna yang konsisten.
+13. Bila ICC profile digunakan, pastikan profil dan jalur rendering benar-benar didukung.
+14. Preview dan hasil render cetak harus memakai pengaturan yang sama.
+15. Beri peringatan jika resolusi sumber tidak cukup.
+16. Sediakan reset/undo pada editor.
+17. Jangan mengubah gambar sumber secara diam-diam.
+
+Uji:
+- Foto resolusi rendah.
+- Foto resolusi tinggi.
+- Foto portrait dan landscape.
+- PNG transparan.
+- JPEG dengan EXIF rotation.
+- Gambar besar.
+- Gambar dengan profil warna berbeda.
+- File rusak.
+- File yang tidak didukung.
+
+======================================================================
+BAGIAN 9 — PRINT ENGINE DAN SCANNER ENGINE
+======================================================================
+
+Pisahkan modul berikut:
+- USB transport layer.
+- Epson printer backend.
+- Epson scanner backend.
+- Image/document renderer.
+- Print job manager.
+- Scanner job manager.
+- Error mapping/diagnostics.
+
+Printer backend:
+- Mengubah dokumen/gambar ke representasi yang dimengerti protokol printer.
+- Memetakan pilihan media, kualitas, warna, margin, dan orientasi ke perintah backend yang benar.
+- Menangani transfer dalam potongan yang aman.
+- Menangani timeout dan kegagalan.
+- Melaporkan status yang benar-benar diketahui.
+- Memiliki pengujian unit untuk rendering dan serialisasi/protokol.
+- Pengujian hardware harus didokumentasikan.
+
+Scanner backend:
+- Menjalankan proses scan dengan parameter yang benar-benar didukung.
+- Menerima data scan dan memvalidasi hasil.
+- Memiliki cancel dan cleanup.
+- Menangani timeout dan disconnect.
+- Menghasilkan gambar yang valid.
+- Pengujian hardware harus didokumentasikan.
+
+Jangan mencampur kode UI dengan protokol printer/scanner. Gunakan interface/abstraction agar backend dapat diganti tanpa menulis ulang seluruh aplikasi.
+
+Jika backend Epson yang kompatibel belum dapat ditemukan:
+- Jangan membuat backend palsu.
+- Buat SPI/abstraction yang jelas.
+- Buat laporan kelayakan.
+- Jelaskan lisensi/SDK yang dibutuhkan.
+- Tampilkan status modul “Belum didukung pada build ini” jika memang belum dapat digunakan.
+- Jangan menyatakan ALTOPRINT siap rilis penuh sampai fungsi inti yang dijanjikan benar-benar bekerja.
+
+======================================================================
+BAGIAN 10 — ARSITEKTUR DAN STRUKTUR PROYEK
+======================================================================
+
+Gunakan arsitektur modular, maintainable, dan testable. Terapkan separation of concerns. Pilih Clean Architecture/MVVM secara proporsional, jangan membuat abstraksi berlebihan.
+
+Package root yang disarankan:
+com.altomedia.altoprint
+
+Contoh struktur:
+
+app/
+  MainActivity.kt
+  AltoPrintApplication.kt
+  navigation/
+  di/
+
+core/
+  common/
+  model/
+  database/
+  storage/
+  permissions/
+  logging/
+  error/
+
+ui/
+  theme/
+  components/
+  dashboard/
+  usb/
+  printer/
+  photo/
+  document/
+  pdf/
+  preview/
+  settings/
+  scanner/
+  scaneditor/
+  pdfbuilder/
+  filemanager/
+  queue/
+  history/
+  barcode/
+  update/
+
+data/
+  local/
+  repository/
+  preferences/
+
+usb/
+  UsbDeviceDetector.kt
+  UsbPermissionHandler.kt
+  UsbConnectionManager.kt
+  UsbInterfaceResolver.kt
+  UsbTransferManager.kt
+
+printer/
+  PrinterEngine.kt
+  PrinterBackend.kt
+  EpsonL3210Profile.kt
+  PrintRenderer.kt
+  PrintJob.kt
+  PrintQueueManager.kt
+
+scanner/
+  ScannerEngine.kt
+  ScannerBackend.kt
+  EpsonL3210ScannerProfile.kt
+  ScanJob.kt
+  ScanProcessor.kt
+
+document/
+  DocumentImporter.kt
+  PdfRenderer.kt
+  ImageRenderer.kt
+  PdfBuilder.kt
+
+barcode/
+  QrGenerator.kt
+  BarcodeGenerator.kt
+  BarcodeValidator.kt
+
+update/
+  UpdateChecker.kt
+  UpdateManifest.kt
+  UpdateDownloader.kt
+  UpdateVerifier.kt
+  UpdateInstaller.kt
+
+data/
+  database/
+  dao/
+  entities/
+  repository/
+
+res/
+  drawable/
+  mipmap/
+  values/
+  xml/
+
+Nama dan pembagian folder boleh disesuaikan oleh arsitek, tetapi seluruh tanggung jawab harus tetap terpisah dan dapat diuji.
+
+======================================================================
+BAGIAN 11 — TEKNOLOGI DAN DEPENDENSI
+======================================================================
+
+Evaluasi dan gunakan hanya dependensi yang:
+- Memiliki lisensi yang sesuai.
+- Kompatibel dengan Android API 26.
+- Aktif/terpelihara atau stabil.
+- Tidak menambahkan permission yang tidak perlu.
+- Tidak mengandung malware/komponen tidak jelas.
+- Tidak mengirim data pengguna ke layanan eksternal tanpa persetujuan.
+
+Teknologi yang dapat dipertimbangkan:
+- Kotlin.
+- Jetpack Compose.
+- Material 3.
+- Kotlin Coroutines/Flow.
+- AndroidX Lifecycle/ViewModel.
+- Navigation Compose.
+- Room untuk database lokal jika dibutuhkan.
+- DataStore untuk preferensi.
+- Storage Access Framework.
+- Android USB Host API.
+- Android PdfRenderer.
+- Android PdfDocument.
+- ZXing Core untuk QR/barcode generator.
+- WorkManager untuk tugas latar belakang yang sesuai, termasuk pemeriksaan update berkala jika tepat.
+- OkHttp/komponen HTTPS hanya untuk OTA bila dipakai.
+- Library image processing yang kompatibel dan berlisensi sesuai.
+
+Jangan menambahkan semua library secara otomatis. Pilih sesuai kebutuhan nyata. Catat dependency, versi, lisensi, alasan penggunaan, dan permission yang ditambahkan.
+
+======================================================================
+BAGIAN 12 — DATABASE DAN PENYIMPANAN
+======================================================================
+
+Gunakan database lokal jika diperlukan untuk:
+- Riwayat cetak.
+- Riwayat scan.
+- Antrean pekerjaan.
+- Preset pengaturan.
+- Riwayat update.
+- Metadata file internal.
+
+Aturan:
+- Jangan menyimpan konten dokumen pengguna ke database jika metadata cukup.
+- Gunakan transaksi untuk operasi penting.
+- Tangani migrasi database.
+- Jangan menghapus data saat update aplikasi.
+- Sediakan penghapusan data yang jelas.
+- Jangan menghapus file pengguna hanya karena cache dibersihkan.
+- Gunakan penyimpanan internal/cache dengan kebijakan yang jelas.
+- Untuk file yang dipilih melalui SAF, pertahankan URI permission bila diperlukan dan didukung.
+- Tangani file yang dipindahkan/dihapus oleh pengguna.
+
+======================================================================
+BAGIAN 13 — PERMISSION DAN PRIVASI
+======================================================================
+
+Terapkan prinsip least privilege.
+
+Permission yang mungkin diperlukan:
+- USB Host feature declaration.
+- Internet hanya untuk OTA.
+- Izin/akses instalasi paket dari sumber aplikasi hanya bila distribusi APK langsung memerlukannya dan mengikuti kebijakan Android.
+- Jangan meminta CAMERA karena aplikasi tidak memiliki fitur kamera.
+- Jangan meminta Bluetooth.
+- Jangan meminta lokasi.
+- Jangan meminta akses Wi-Fi.
+- Jangan meminta akses seluruh file jika Storage Access Framework sudah mencukupi.
+- Jangan meminta permission yang tidak digunakan.
+
+Privacy:
+- Tidak ada login.
+- Tidak ada upload dokumen/foto/scan.
+- Tidak ada cloud sync.
+- Tidak ada iklan/analytics tersembunyi.
+- Tidak ada pengumpulan data diam-diam.
+- Jelaskan setiap permission.
+- Jangan menyertakan API key atau secret.
+- Jangan menulis konten dokumen ke log.
+- Bersihkan file sementara setelah pekerjaan selesai sesuai kebijakan.
+- Berikan kontrol pengguna atas riwayat dan file.
+
+======================================================================
+BAGIAN 14 — KINERJA DAN STABILITAS
+======================================================================
+
+Target:
+- Startup wajar.
+- Navigasi responsif.
+- Tidak ada ANR.
+- Tidak ada crash yang diketahui pada alur utama.
+- Tidak ada kebocoran USB connection.
+- Tidak ada kebocoran bitmap atau context.
+- Tidak ada pekerjaan berat di main thread.
+- Gunakan coroutine/dispatcher yang sesuai.
+- Batasi ukuran antrean dan penggunaan memori.
+- Tampilkan progress untuk operasi lama.
+- Sediakan cancel bila aman.
+- Simpan state penting saat rotasi/perubahan konfigurasi.
+- Pulihkan antrean dengan status yang jujur setelah aplikasi dibuka kembali.
+- Tangani low-memory.
+- Tidak menjalankan polling USB agresif.
+- Jangan mengorbankan kompatibilitas Android 8.
+
+Jangan menyatakan “100% bebas bug”. Lakukan pengujian, catat bug yang ditemukan, perbaiki, dan laporkan bug tersisa yang diketahui.
+
+======================================================================
+BAGIAN 15 — PENGUJIAN WAJIB
+======================================================================
+
+15.1 Unit tests
+- Validasi pengaturan cetak.
+- Validasi ukuran kertas.
+- Crop/fit/fill.
+- Orientasi gambar EXIF.
+- Rendering dan konversi gambar.
+- PDF page selection.
+- QR payload validation.
+- Barcode format validation.
+- Database/DAO.
+- Update version comparison.
+- Manifest parsing.
+- Checksum verification.
+- State machine antrean.
+- Error mapping.
+
+15.2 Integration tests
+- Navigasi seluruh modul.
+- File picker/SAF.
+- Penyimpanan dan pembukaan kembali file.
+- Database migration.
+- USB permission flow.
+- USB disconnect handling.
+- Update download/verifikasi dengan test server atau fixture.
+- Instalasi update pada perangkat/emulator uji sesuai mekanisme Android.
+
+15.3 UI tests
+- Dashboard.
+- Semua tombol.
+- Form validasi.
+- Dialog konfirmasi.
+- Empty state.
+- Loading state.
+- Error state.
+- Light/Dark Mode.
+- Ukuran layar kecil dan besar.
+- Font scaling.
+- Navigasi kembali.
+
+15.4 Hardware tests
+Lakukan pengujian nyata pada:
+- Android 8.0 atau emulator/API 26 untuk kompatibilitas dasar.
+- Android versi yang lebih baru.
+- Perangkat Android fisik.
+- Kabel OTG yang sesuai.
+- Epson EcoTank L3210 fisik.
+
+Cetak:
+- Foto portrait.
+- Foto landscape.
+- Foto resolusi tinggi.
+- Foto resolusi rendah.
+- PDF satu halaman.
+- PDF banyak halaman.
+- Dokumen teks.
+- Grayscale.
+- Color.
+- Beberapa ukuran media yang telah diverifikasi.
+- Beberapa salinan.
+- Uji kabel terlepas ketika cetak.
+- Uji antrean dan retry.
+
+Scan:
+- Scan warna.
+- Grayscale.
+- B&W.
+- Beberapa resolusi yang didukung.
+- Dokumen A4.
+- Crop area.
+- Multi-page.
+- Kabel terlepas.
+- Cancel.
+- File output dapat dibuka.
+
+Barcode/QR:
+- Uji QR berbagai payload.
+- Uji QR berbagai error correction.
+- Uji barcode setiap format.
+- Uji input invalid.
+- Uji hasil PNG/JPG/PDF.
+- Uji keterbacaan hasil cetak dengan pemindai eksternal bila tersedia. Fitur kamera scan tetap tidak boleh ditambahkan ke aplikasi.
+
+15.5 Regression tests
+Setiap perubahan kode harus diuji agar fitur lama tidak rusak. Buat daftar regression test dan jalankan setelah perubahan besar.
+
+======================================================================
+BAGIAN 16 — BUILD, IDENTITAS PAKET, DAN RILIS
+======================================================================
+
+Application ID:
+com.altomedia.altoprint
+
+Nama aplikasi:
+ALTOPRINT
+
+Developer:
+ALTOMEDIA INDONESIA
+
+Ketentuan:
+- Gunakan Gradle Android project yang dapat dibangun.
+- Gunakan versionCode dan versionName.
+- Simpan signing key dengan aman di luar repository.
+- Jangan memasukkan password/signing key ke source code.
+- Jangan mengubah applicationId setelah rilis publik.
+- Pastikan update ditandatangani dengan key yang sama.
+- Build debug untuk pengujian.
+- Build release APK bila distribusi APK langsung.
+- Build Android App Bundle (AAB) bila target distribusi Google Play.
+- Periksa ukuran paket.
+- Periksa manifest final dan permission.
+- Periksa minSdk 26.
+- Jalankan lint dan test.
+- Dokumentasikan cara build.
+
+Hasil yang diharapkan:
+1. Source code lengkap.
+2. Proyek Android Studio/Gradle.
+3. APK debug untuk pengujian.
+4. APK release jika distribusi langsung dipilih.
+5. AAB jika distribusi Play Store dipilih.
+6. README.
+7. Dokumen arsitektur.
+8. Daftar dependency dan lisensi.
+9. Panduan build.
+10. Panduan pengujian.
+11. Daftar fitur yang sudah diuji.
+12. Daftar fitur yang belum dapat diimplementasikan beserta alasannya.
+
+Jangan mengklaim APK/AAB tersedia jika build gagal atau file tidak dihasilkan. Tampilkan path hasil build yang benar-benar ada.
+
+======================================================================
+BAGIAN 17 — PANDUAN PENGEMBANGAN BERTAHAP UNTUK OPENHANDS
+======================================================================
+
+FASE 0 — INSPEKSI LINGKUNGAN
+- Periksa workspace dan toolchain.
+- Periksa Java/JDK, Gradle, Android SDK, emulator, dan akses build.
+- Laporkan kemampuan lingkungan.
+- Jangan menghapus file proyek yang sudah ada tanpa alasan dan persetujuan.
+
+FASE 1 — FEASIBILITY / RISIKO HARDWARE
+- Riset driver printer Epson L3210 Android.
+- Riset protokol scanner Epson L3210 Android.
+- Verifikasi SDK resmi dan lisensi.
+- Evaluasi alternatif open-source.
+- Buat keputusan teknis dengan bukti.
+- Jangan menghabiskan waktu membangun UI palsu untuk fitur yang backend-nya tidak mungkin dipakai.
+- Jika perlu, buat proof-of-concept USB terlebih dahulu.
+
+FASE 2 — ARSITEKTUR DAN PROJECT BASE
+- Buat project Kotlin native.
+- Tetapkan minSdk 26.
+- Buat package dan dependency.
+- Buat tema, navigasi, database, storage, error handling, logging.
+- Build baseline harus berhasil.
+
+FASE 3 — UI DAN NAVIGASI
+- Implementasikan desain sistem.
+- Buat ikon aplikasi.
+- Buat seluruh halaman dan navigasi.
+- Buat loading, empty, success, dan error states.
+- Pastikan tidak ada tombol mati.
+- Gunakan data dummy hanya pada preview/test, jangan pada production.
+
+FASE 4 — FITUR OFFLINE
+- Implementasikan file manager.
+- Implementasikan image engine.
+- Implementasikan PDF print/render pipeline.
+- Implementasikan PDF Builder.
+- Implementasikan QR/barcode generator.
+- Implementasikan settings, privacy, disclaimer, about.
+- Implementasikan history dan queue lokal.
+
+FASE 5 — USB DAN HARDWARE BACKEND
+- Implementasikan USB Host transport.
+- Implementasikan backend printer berdasarkan hasil feasibility.
+- Implementasikan backend scanner berdasarkan hasil feasibility.
+- Integrasikan pipeline rendering.
+- Uji pada Epson L3210 fisik.
+- Catat model perangkat Android, kabel, OS, dan hasil uji.
+
+FASE 6 — OTA
+- Tentukan jalur distribusi: Play atau APK langsung.
+- Implementasikan pemeriksaan versi.
+- Implementasikan manifest dan changelog.
+- Implementasikan download, checksum, signature verification, dan installer flow sesuai jalur.
+- Uji update dari versi lama ke versi baru.
+- Pastikan data tetap ada.
+
+FASE 7 — QA DAN HARDENING
+- Jalankan unit, integration, UI, regression, dan hardware tests.
+- Perbaiki crash, ANR, memory leak, race condition, dan kesalahan rendering.
+- Uji Android API 26 dan versi yang lebih baru.
+- Audit permission, privasi, dependency, dan lisensi.
+
+FASE 8 — RELEASE
+- Build APK/AAB.
+- Validasi output.
+- Siapkan README dan release notes.
+- Buat daftar fitur yang terverifikasi.
+- Buat known issues.
+- Jangan menyatakan proyek selesai apabila fungsi inti belum diuji.
+
+======================================================================
+BAGIAN 18 — ATURAN KERJA AGENT
+======================================================================
+
+1. Baca brief ini sampai selesai sebelum membuat kode.
+2. Buat checklist semua persyaratan.
+3. Buat rencana kerja dan urutan dependensi.
+4. Kerjakan satu fase pada satu waktu.
+5. Setelah setiap fase, build dan jalankan test yang relevan.
+6. Jangan menimpa atau menghapus kode yang sudah benar tanpa alasan.
+7. Jangan membuat file contoh seolah-olah implementasi produksi.
+8. Jangan membuat tombol yang tidak memiliki aksi.
+9. Jangan menampilkan data palsu di production.
+10. Jangan mengklaim hardware berfungsi sebelum diuji.
+11. Jangan menambah kamera atau fitur scan barcode/QR.
+12. Jangan menambah login, registrasi, cloud, Wi-Fi, atau Bluetooth.
+13. Jangan mengubah email kontak yang diberikan pemilik.
+14. Jangan mengubah identitas brand.
+15. Jangan menghilangkan modul yang tercantum.
+16. Jika ada spesifikasi bertentangan, prioritaskan batasan eksplisit dalam brief ini dan minta klarifikasi untuk keputusan yang tidak dapat disimpulkan.
+17. Jangan meminta konfirmasi untuk setiap langkah kecil yang sudah jelas dalam brief.
+18. Laporkan blocker yang benar-benar membutuhkan keputusan pemilik.
+19. Catat perubahan file penting.
+20. Jalankan build/test setelah perubahan yang relevan.
+21. Berikan ringkasan hasil aktual, bukan klaim.
+22. Jaga source code tetap rapi, terdokumentasi, dan dapat dipelihara.
+
+======================================================================
+BAGIAN 19 — DEFINITION OF DONE / KRITERIA SELESAI
+======================================================================
+
+Proyek hanya dapat disebut selesai jika:
+
+A. Project
+- Source code lengkap tersedia.
+- Gradle build berhasil.
+- Min SDK API 26.
+- Struktur modular dan dokumentasi tersedia.
+- Tidak ada secret/signing key di repository.
+
+B. UI
+- Semua 17 modul memiliki halaman dan alur yang jelas.
+- Ikon printer profesional tersedia.
+- Light/Dark Mode bekerja.
+- Layout responsif.
+- Semua tombol memiliki fungsi.
+- Loading/error/empty state tersedia.
+
+C. Offline
+- Generator QR/barcode bekerja offline.
+- File manager bekerja.
+- PDF builder bekerja.
+- Pengolahan gambar bekerja lokal.
+- Riwayat dan preset tersimpan lokal.
+
+D. Printer
+- USB OTG terdeteksi dan permission flow benar.
+- Backend printer nyata tersedia.
+- Pekerjaan cetak benar-benar keluar dari Epson L3210.
+- Pengaturan yang ditampilkan benar-benar dipetakan ke backend.
+- Hasil cetak diuji dan didokumentasikan.
+
+E. Scanner
+- Backend scanner nyata tersedia.
+- Pemindaian benar-benar dilakukan oleh scanner L3210.
+- Hasil scan dapat disimpan dan dibuka.
+- Pengaturan scan yang ditampilkan benar-benar didukung.
+- Hasil uji hardware didokumentasikan.
+
+F. Barcode/QR
+- QR dan barcode dapat dibuat.
+- Input tervalidasi.
+- Hasil dapat diekspor dan dicetak.
+- Tidak ada kamera atau fungsi scan kode.
+
+G. OTA
+- Update checker bekerja.
+- Manifest tervalidasi.
+- Download aman.
+- Checksum dan signature diverifikasi.
+- Instalasi menggunakan mekanisme Android yang sah.
+- Data pengguna tetap ada setelah update.
+
+H. Quality
+- Unit/integration/UI tests dijalankan.
+- Regression tests dijalankan.
+- Tidak ada bug kritis terbuka yang diketahui.
+- Known issues didokumentasikan.
+- Pengujian API 26 dilakukan.
+- Pengujian hardware dilakukan atau keterbatasannya dinyatakan secara jujur.
+
+======================================================================
+BAGIAN 20 — LAPORAN AKHIR YANG WAJIB DIBERIKAN OPENHANDS
+======================================================================
+
+Di akhir pekerjaan, berikan laporan dengan format:
+
+1. Ringkasan proyek.
+2. Arsitektur yang digunakan.
+3. Struktur direktori.
+4. Daftar 17 modul dan status masing-masing:
+   - Selesai dan diuji
+   - Selesai tetapi belum diuji hardware
+   - Sebagian
+   - Belum tersedia
+5. Detail backend printer Epson L3210.
+6. Detail backend scanner Epson L3210.
+7. Bukti pengujian hardware.
+8. Hasil unit/integration/UI/regression tests.
+9. Hasil build Gradle.
+10. Min SDK dan target SDK.
+11. Daftar dependency dan lisensi.
+12. Permission yang digunakan beserta alasan.
+13. Known issues dan risiko.
+14. Lokasi source code.
+15. Lokasi APK/AAB yang benar-benar dihasilkan.
+16. Cara menginstal dan menguji.
+17. Cara mengonfigurasi OTA.
+18. Langkah yang masih memerlukan tindakan pemilik.
+
+Jangan menyembunyikan kegagalan. Jangan menyatakan semua fitur sempurna jika belum dibuktikan. Transparansi status adalah syarat kualitas proyek.
+
+======================================================================
+BAGIAN 21 — RINGKASAN KEPUTUSAN FINAL PEMILIK
+======================================================================
+
+- Nama: ALTOPRINT.
+- Brand/developer: ALTOMEDIA INDONESIA.
+- Target printer: Epson EcoTank L3210.
+- Android minimum: Android 8.0 Oreo / API 26.
+- Platform: Android Native.
+- Bahasa: Kotlin.
+- UI: Jetpack Compose + Material 3.
+- Gaya visual: modern, profesional, premium, canggih, 3D Glass UI secara terukur.
+- Ikon: simbol printer modern dengan kertas keluar; profesional dan mudah dikenali.
+- Koneksi printer: USB OTG saja.
+- Fungsi inti: offline.
+- Tidak ada login/registrasi.
+- Tidak ada Wi-Fi.
+- Tidak ada Bluetooth.
+- Tidak ada cloud/server untuk file pengguna.
+- Tidak ada kamera.
+- Tidak ada scan barcode/QR.
+- Barcode dan QR hanya generator/pembuat kode.
+- Scanner dokumen fisik Epson L3210 tetap merupakan fitur inti yang harus diupayakan melalui backend nyata.
+- OTA update menggunakan internet hanya untuk memeriksa dan mengunduh pembaruan.
+- Settings wajib: About, Privacy Policy, Disclaimer, Contact Admin.
+- Teks kontak wajib dipertahankan persis: “Alto Media Indonesia @gmail.com”.
+- Teks kontak tersebut untuk sementara ditampilkan dan dapat disalin; jangan mengarang alamat email valid atau mailto.
+- Seluruh data pengguna disimpan lokal.
+- Tidak boleh ada tombol palsu atau status hardware palsu.
+- Seluruh fitur wajib diuji.
+- Source code lengkap, APK, dan AAB disiapkan sesuai jalur distribusi dan kemampuan lingkungan.
+
+======================================================================
+AKHIR MASTER BRIEF ALTOPRINT
+======================================================================
+
+PERINTAH PENUTUP:
+Mulailah dengan membaca seluruh brief, memeriksa lingkungan kerja, dan menyusun feasibility report khusus untuk integrasi printer serta scanner Epson L3210 melalui USB OTG pada Android 8.0 ke atas. Setelah risiko hardware dipetakan, lanjutkan pembangunan proyek secara bertahap sesuai fase. Prioritaskan implementasi nyata, akurasi hasil gambar, keamanan, stabilitas, dan pemeliharaan jangka panjang. Jangan mengganti fungsi nyata dengan simulasi. Jangan menghapus persyaratan pemilik. Laporkan setiap keterbatasan secara jujur.
