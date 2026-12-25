@@ -32,7 +32,11 @@ val CardNavyDeep = Color(0xFF10151D)
 val AppInk = Color(0xFF090D14)
 val AppCard = Color(0xFF141922)
 val AppCardRaised = Color(0xFF1A202B)
+val AppCardTop = Color(0xFF1B2432)
+val AppCardBottom = Color(0xFF0F141C)
 val AppBorder = Color(0xFF252C38)
+val AppBorderSoft = Color(0xFF303A49)
+val AppShadow = Color(0xFF03060B)
 val AppText = Color(0xFFF2F5FA)
 val AppTextMuted = Color(0xFF8E98A8)
 val AppTextDim = Color(0xFF626C7C)
@@ -131,11 +135,11 @@ private val AltoprintTypography = Typography(
 )
 
 private val AltoprintShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable

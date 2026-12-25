@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.BuildConfig
-import com.altomedia.altoprint.data.settings.AppSettings
 import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.ui.components.ActionCard
 import com.altomedia.altoprint.ui.components.AppScaffold
@@ -57,7 +55,6 @@ import com.altomedia.altoprint.ui.theme.ConnectedGreen
 import com.altomedia.altoprint.ui.util.statusLabel
 import com.altomedia.altoprint.ui.util.statusTone
 import com.altomedia.altoprint.usb.UsbConnectionState
-import kotlinx.coroutines.launch
 
 private data class DashboardAction(
     val title: String,
@@ -70,10 +67,8 @@ private data class DashboardAction(
 @Composable
 fun DashboardScreen(onNavigate: (String) -> Unit) {
     val container = rememberContainer()
-    val scope = rememberCoroutineScope()
     val state by container.usb.state.collectAsStateWithLifecycle()
     val history by container.printRepository.history.collectAsStateWithLifecycle(initialValue = emptyList())
-    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val updateCheck by container.updateManager.checkState.collectAsStateWithLifecycle()
 
     val connected = state as? UsbConnectionState.Connected
@@ -109,13 +104,13 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 onClick = { onNavigate("usb") },
                 containerColor = if (connected != null) Color(0xFF0E2119) else MaterialTheme.colorScheme.surface,
                 outlineColor = if (connected != null) Color(0xFF1D4B36) else AppBorder,
-                padding = 13
+                padding = 12
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(
                         Icons.Outlined.Print,
                         if (connected != null) AppGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 38
+                        size = 36
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -148,9 +143,9 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
             }
 
             (updateCheck as? UpdateCheck.Available)?.let { available ->
-                GlassCard(onClick = { onNavigate("ota") }, padding = 11) {
+                GlassCard(onClick = { onNavigate("ota") }, padding = 10) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconTile(Icons.Outlined.NotificationsNone, AccentCyan, size = 30)
+                        IconTile(Icons.Outlined.NotificationsNone, AccentCyan, size = 28)
                         Spacer(Modifier.width(9.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Pembaruan tersedia", style = MaterialTheme.typography.titleMedium)
@@ -165,41 +160,26 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                actions.take(2).forEach { action ->
-                    ActionCard(
-                        title = action.title,
-                        subtitle = action.subtitle,
-                        icon = action.icon,
-                        accent = action.accent,
-                        modifier = Modifier.weight(1f).height(86.dp)
-                    ) { onNavigate(action.route) }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                actions.drop(2).take(2).forEach { action ->
-                    ActionCard(
-                        title = action.title,
-                        subtitle = action.subtitle,
-                        icon = action.icon,
-                        accent = action.accent,
-                        modifier = Modifier.weight(1f).height(86.dp)
-                    ) { onNavigate(action.route) }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                actions.drop(4).take(2).forEach { action ->
-                    ActionCard(
-                        title = action.title,
-                        subtitle = action.subtitle,
-                        icon = action.icon,
-                        accent = action.accent,
-                        modifier = Modifier.weight(1f).height(86.dp)
-                    ) { onNavigate(action.route) }
+            actions.chunked(3).forEach { rowActions ->
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    rowActions.forEach { action ->
+                        ActionCard(
+                            title = action.title,
+                            subtitle = action.subtitle,
+                            icon = action.icon,
+                            accent = action.accent,
+                            modifier = Modifier.weight(1f).heightIn(min = 82.dp)
+                        ) { onNavigate(action.route) }
+                    }
+                    repeat(3 - rowActions.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
 
-            SectionTitle("Recent Activity", trailing = "Lihat semua")
+            SectionTitle(
+                "Aktivitas terbaru",
+                trailing = "Lihat semua",
+                onTrailingClick = { onNavigate("history") }
+            )
             GlassCard(padding = 0) {
                 val recent = history.take(3)
                 if (recent.isEmpty()) {
@@ -212,10 +192,10 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 } else {
                     recent.forEachIndexed { index, item ->
                         Row(
-                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconTile(iconForKind(item.kind), AccentCyan, size = 30)
+                            IconTile(iconForKind(item.kind), AccentCyan, size = 28)
                             Spacer(Modifier.width(9.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(

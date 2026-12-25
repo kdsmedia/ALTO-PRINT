@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +63,7 @@ import com.altomedia.altoprint.usb.UsbConnectionState
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.ConfirmDialog
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.LabeledDropdown
@@ -159,38 +165,55 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             GlassCard {
                 Text("Tema aplikasi", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         val selected = settings.themeMode == mode
+                        val shape = RoundedCornerShape(12.dp)
+                        val accent = MaterialTheme.colorScheme.primary
                         val icon = when (mode) {
                             ThemeMode.SYSTEM -> Icons.Outlined.SettingsBrightness
                             ThemeMode.LIGHT -> Icons.Outlined.LightMode
                             ThemeMode.DARK -> Icons.Outlined.DarkMode
                         }
+                        val fillTop = when {
+                            selected -> accent.copy(alpha = if (dark) 0.22f else 0.14f)
+                            dark -> Color.White.copy(alpha = 0.05f)
+                            else -> Color(0xFFF4F7FB)
+                        }
+                        val fillBottom = when {
+                            selected -> accent.copy(alpha = if (dark) 0.10f else 0.06f)
+                            dark -> Color.White.copy(alpha = 0.02f)
+                            else -> Color.White
+                        }
                         Column(
                             Modifier
                                 .weight(1f)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                    else Color.White.copy(alpha = 0.04f),
-                                    RoundedCornerShape(14.dp)
+                                .shadow(
+                                    if (selected) 5.dp else 1.dp,
+                                    shape,
+                                    clip = false,
+                                    ambientColor = accent.copy(alpha = if (selected) 0.28f else 0.08f),
+                                    spotColor = accent.copy(alpha = if (selected) 0.28f else 0.08f)
                                 )
+                                .clip(shape)
+                                .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
                                 .border(
                                     1.dp,
-                                    if (selected) MaterialTheme.colorScheme.primary
-                                    else Color.White.copy(alpha = 0.10f),
-                                    RoundedCornerShape(14.dp)
+                                    if (selected) accent.copy(alpha = 0.85f)
+                                    else if (dark) Color.White.copy(alpha = 0.10f) else Color(0xFFDCE3EC),
+                                    shape
                                 )
                                 .clickable { scope.launch { container.settings.setTheme(mode) } }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 9.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 icon,
                                 contentDescription = null,
-                                tint = if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 when (mode) {
@@ -276,20 +299,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             SectionTitle("Tentang & dukungan")
             GlassCard(padding = 14) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Box(
-                        Modifier
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                RoundedCornerShape(10.dp)
-                            )
-                            .padding(10.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    IconTile(Icons.Outlined.Info, MaterialTheme.colorScheme.primary, size = 34)
                     Column(Modifier.padding(start = 10.dp).weight(1f)) {
                         Text("ALTOPRINT", style = MaterialTheme.typography.titleMedium)
                         Text(
