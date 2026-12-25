@@ -1,0 +1,33 @@
+# NOTICE
+
+AltoPrint © ALTOMEDIA INDONESIA.
+
+## Komponen pihak ketiga
+
+- AndroidX / Jetpack Compose — Apache License 2.0
+- Kotlin, Kotlin Coroutines, Kotlin Serialization — Apache License 2.0
+- Room — Apache License 2.0
+- DataStore — Apache License 2.0
+- Coil — Apache License 2.0
+- ZXing Core (`com.google.zxing:core`) — Apache License 2.0
+- AndroidX PDF (`PdfRenderer`, `PdfDocument`) — Apache License 2.0
+
+## Referensi protokol cetak
+
+Encoder ESC/P-R pada `print/escpr` ditulis ulang secara *clean-room* berdasarkan
+perilaku protokol yang didokumentasikan publik oleh proyek
+`github.com/rya112/epson-l3150-plus` (MIT License). Tidak ada kode dari driver
+GPL (misalnya Gutenprint, SANE `epson2`, atau driver Epson resmi) yang disalin
+atau ditautkan ke proyek ini.
+
+## Scanner
+
+Backend scanner belum diimplementasikan. Protokol pemindaian Epson ESC/I-2
+memerlukan dokumentasi/implikasi lisensi yang belum diselesaikan. Referensi
+SANE `epson2` berlisensi GPL-2+ dan tidak digunakan pada aplikasi ini.
+
+## Merek dagang
+
+Epson, EcoTank, dan L3210 adalah merek dagang Seiko Epson Corporation.
+AltoPrint tidak berafiliasi dengan, tidak disponsori oleh, dan tidak didukung
+oleh Seiko Epson Corporation.

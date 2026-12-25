@@ -114,13 +114,18 @@ class PrintJobManager(
     suspend fun retry(item: PrintHistoryEntity): Long? {
         val uri = item.sourceUri ?: return null
         val kind = runCatching { JobKind.valueOf(item.kind) }.getOrDefault(JobKind.DOCUMENT)
-        val settings = com.altomedia.altoprint.core.model.PrintSettings()
+        val settings = if (item.settingsJson.isBlank()) {
+            com.altomedia.altoprint.core.model.PrintSettings()
+        } else {
+            repo.decodeSettings(item.settingsJson)
+        }
         val id = repo.enqueue(
             title = "${item.title} (ulang)",
             kind = kind,
             sourceUri = uri,
             settings = settings,
-            pages = 1
+            pages = item.pages.coerceAtLeast(1),
+            pageSelection = item.pageSelection
         )
         requestProcessing()
         return id

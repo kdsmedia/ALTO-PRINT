@@ -1,0 +1,374 @@
+package com.altomedia.altoprint.ui.screens
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.RotateRight
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.altomedia.altoprint.core.model.ColorMode
+import com.altomedia.altoprint.core.model.JobKind
+import com.altomedia.altoprint.core.model.PrintSettings
+import com.altomedia.altoprint.di.PrintDraft
+import com.altomedia.altoprint.files.FileSharing
+import com.altomedia.altoprint.image.ImageEditState
+import com.altomedia.altoprint.image.ImageEditor
+import com.altomedia.altoprint.ui.components.AppScaffold
+import com.altomedia.altoprint.ui.components.EmptyState
+import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.InfoBanner
+import com.altomedia.altoprint.ui.components.PrimaryButton
+import com.altomedia.altoprint.ui.components.ScreenScroll
+import com.altomedia.altoprint.ui.components.SectionTitle
+import com.altomedia.altoprint.ui.components.SecondaryButton
+import com.altomedia.altoprint.ui.components.Tone
+import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.print.displayName
+import com.altomedia.altoprint.ui.print.takePersistableRead
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.math.roundToInt
+
+@Composable
+fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
+    val context = LocalContext.current
+    val container = rememberContainer()
+    val scope = rememberCoroutineScope()
+    val editor = remember { ImageEditor() }
+
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var original by remember { mutableStateOf<Bitmap?>(null) }
+    var edited by remember { mutableStateOf<Bitmap?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var edit by remember { mutableStateOf(ImageEditState()) }
+    var savedFile by remember { mutableStateOf<File?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var dragStart by remember { mutableStateOf<ImageEditState?>(null) }
+    val undoStack = remember { mutableStateListOf<ImageEditState>() }
+    val redoStack = remember { mutableStateListOf<ImageEditState>() }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) {
+            takePersistableRead(context, picked)
+            uri = picked
+        }
+    }
+
+    LaunchedEffect(uri) {
+        val picked = uri ?: return@LaunchedEffect
+        loading = true
+        message = null
+        savedFile = null
+        original = withContext(Dispatchers.IO) {
+            runCatching { container.imageEngine.loadBitmap(picked, 2048) }.getOrNull()
+        }
+        edit = ImageEditState()
+        undoStack.clear()
+        redoStack.clear()
+        loading = false
+    }
+
+    LaunchedEffect(original, edit) {
+        val src = original ?: return@LaunchedEffect
+        delay(120)
+        loading = true
+        edited = withContext(Dispatchers.IO) {
+            runCatching { editor.render(src, edit) }.getOrNull()
+        }
+        loading = false
+    }
+
+    fun commit(newState: ImageEditState) {
+        if (newState != edit) {
+            undoStack.add(edit)
+            redoStack.clear()
+            edit = newState
+        }
+    }
+
+    fun dragged(newState: ImageEditState) {
+        if (dragStart == null) dragStart = edit
+        edit = newState
+    }
+
+    fun finishDrag() {
+        val start = dragStart
+        if (start != null && start != edit) {
+            undoStack.add(start)
+            redoStack.clear()
+        }
+        dragStart = null
+    }
+
+    fun saveCopy(): File? {
+        val bmp = edited ?: return null
+        return runCatching {
+            container.fileStore.saveBitmap(
+                bmp, com.altomedia.altoprint.files.AppFileStore.SCANS,
+                "scan_${System.currentTimeMillis()}.png",
+                Bitmap.CompressFormat.PNG, 100
+            )
+        }.getOrNull()
+    }
+
+    AppScaffold(title = "Editor Gambar", subtitle = uri?.let { displayName(context, it) } ?: "Pilih gambar", onBack = onBack) {
+        ScreenScroll {
+            if (uri == null) {
+                GlassCard {
+                    EmptyState(
+                        icon = Icons.Outlined.Edit,
+                        title = "Belum ada gambar",
+                        message = "Pilih gambar hasil pemindaian atau foto dokumen untuk diedit.",
+                        actionLabel = "Pilih gambar",
+                        onAction = { launcher.launch(arrayOf("image/*")) }
+                    )
+                }
+            } else {
+                GlassCard(padding = 12) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(3f / 4f)
+                            .background(Color(0xFF101820)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val bmp = edited ?: original
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Pratinjau edit",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().padding(6.dp)
+                            )
+                        }
+                        if (loading) {
+                            Text("Memproses…", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { commit(edit.copy(rotationDegrees = (edit.rotationDegrees + 90) % 360)) }) {
+                        Icon(Icons.Outlined.RotateRight, contentDescription = "Putar 90°")
+                    }
+                    IconButton(onClick = {
+                        if (undoStack.isNotEmpty()) {
+                            redoStack.add(edit)
+                            edit = undoStack.removeAt(undoStack.lastIndex)
+                        }
+                    }, enabled = undoStack.isNotEmpty()) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+                    }
+                    IconButton(onClick = {
+                        if (redoStack.isNotEmpty()) {
+                            undoStack.add(edit)
+                            edit = redoStack.removeAt(redoStack.lastIndex)
+                        }
+                    }, enabled = redoStack.isNotEmpty()) {
+                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+                    }
+                    IconButton(onClick = { commit(ImageEditState()) }) {
+                        Icon(Icons.Outlined.RestartAlt, contentDescription = "Reset")
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = edit.grayscale,
+                        onClick = { commit(edit.copy(grayscale = !edit.grayscale, threshold = false)) },
+                        label = { Text("Grayscale") }
+                    )
+                    FilterChip(
+                        selected = edit.threshold,
+                        onClick = { commit(edit.copy(threshold = !edit.threshold, grayscale = true)) },
+                        label = { Text("Hitam putih") }
+                    )
+                    FilterChip(
+                        selected = false,
+                        onClick = { launcher.launch(arrayOf("image/*")) },
+                        label = { Text("Ganti gambar") }
+                    )
+                }
+
+                GlassCard {
+                    SectionTitle("Penyesuaian")
+                    EditSlider(
+                        label = "Brightness",
+                        value = edit.brightness.toFloat(),
+                        range = -100f..100f,
+                        steps = 39,
+                        valueText = edit.brightness.toString(),
+                        onChange = { dragged(edit.copy(brightness = it.roundToInt())) },
+                        onFinished = { finishDrag() }
+                    )
+                    EditSlider(
+                        label = "Contrast",
+                        value = edit.contrast.toFloat(),
+                        range = -100f..100f,
+                        steps = 39,
+                        valueText = edit.contrast.toString(),
+                        onChange = { dragged(edit.copy(contrast = it.roundToInt())) },
+                        onFinished = { finishDrag() }
+                    )
+                }
+
+                GlassCard {
+                    SectionTitle("Potong (crop)")
+                    EditSlider(
+                        label = "Kiri",
+                        value = edit.cropLeft,
+                        range = 0f..0.4f,
+                        steps = 19,
+                        valueText = "${(edit.cropLeft * 100).roundToInt()}%",
+                        onChange = { dragged(edit.copy(cropLeft = it)) },
+                        onFinished = { finishDrag() }
+                    )
+                    EditSlider(
+                        label = "Atas",
+                        value = edit.cropTop,
+                        range = 0f..0.4f,
+                        steps = 19,
+                        valueText = "${(edit.cropTop * 100).roundToInt()}%",
+                        onChange = { dragged(edit.copy(cropTop = it)) },
+                        onFinished = { finishDrag() }
+                    )
+                    EditSlider(
+                        label = "Kanan",
+                        value = edit.cropRight,
+                        range = 0f..0.4f,
+                        steps = 19,
+                        valueText = "${(edit.cropRight * 100).roundToInt()}%",
+                        onChange = { dragged(edit.copy(cropRight = it)) },
+                        onFinished = { finishDrag() }
+                    )
+                    EditSlider(
+                        label = "Bawah",
+                        value = edit.cropBottom,
+                        range = 0f..0.4f,
+                        steps = 19,
+                        valueText = "${(edit.cropBottom * 100).roundToInt()}%",
+                        onChange = { dragged(edit.copy(cropBottom = it)) },
+                        onFinished = { finishDrag() }
+                    )
+                }
+
+                if (message != null) {
+                    InfoBanner(text = message!!, tone = Tone.SUCCESS)
+                }
+
+                PrimaryButton("Simpan salinan", icon = Icons.Outlined.Save, enabled = edited != null) {
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { saveCopy() }
+                        if (file != null) {
+                            savedFile = file
+                            message = "Tersimpan: ${file.name} (${file.parentFile?.name})"
+                        } else {
+                            message = "Gagal menyimpan gambar."
+                        }
+                    }
+                }
+                SecondaryButton("Bagikan hasil", icon = Icons.Outlined.Share, enabled = savedFile != null) {
+                    savedFile?.let { FileSharing.share(context, listOf(it)) }
+                }
+                SecondaryButton("Cetak hasil", icon = Icons.Outlined.Print, enabled = edited != null) {
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { saveCopy() }
+                        if (file != null) {
+                            val fileUri = FileProvider.getUriForFile(
+                                context, "${context.packageName}.fileprovider", file
+                            )
+                            container.printDraft.set(
+                                PrintDraft(
+                                    title = file.name,
+                                    kind = JobKind.PHOTO,
+                                    sourceUris = listOf(fileUri.toString()),
+                                    pageSelection = null,
+                                    pageCount = 1,
+                                    settings = PrintSettings(
+                                        colorMode = if (edit.grayscale || edit.threshold)
+                                            ColorMode.BLACK_WHITE else ColorMode.COLOR
+                                    )
+                                )
+                            )
+                            onPreview()
+                        } else {
+                            message = "Gagal menyiapkan berkas cetak."
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    valueText: String,
+    onChange: (Float) -> Unit,
+    onFinished: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(valueText, style = MaterialTheme.typography.labelLarge)
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
+            onValueChangeFinished = onFinished
+        )
+    }
+}

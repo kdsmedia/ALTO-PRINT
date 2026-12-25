@@ -1,0 +1,157 @@
+package com.altomedia.altoprint.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.altomedia.altoprint.ui.components.AppScaffold
+import com.altomedia.altoprint.ui.components.EmptyState
+import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.LabeledTextField
+import com.altomedia.altoprint.ui.components.PrimaryButton
+import com.altomedia.altoprint.ui.components.ScreenScroll
+import com.altomedia.altoprint.ui.components.SectionTitle
+import com.altomedia.altoprint.ui.components.SecondaryButton
+import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.print.PrintSettingsPanel
+import kotlinx.coroutines.launch
+
+@Composable
+fun PrintSettingsScreen(onBack: () -> Unit) {
+    val container = rememberContainer()
+    val scope = rememberCoroutineScope()
+    val draft by container.printDraft.current.collectAsStateWithLifecycle()
+    val presets by container.printRepository.presets.collectAsStateWithLifecycle(initialValue = emptyList())
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var presetName by remember { mutableStateOf("") }
+
+    val d = draft
+    if (d == null) {
+        AppScaffold(title = "Pengaturan Cetak", onBack = onBack) {
+            ScreenScroll {
+                EmptyState(
+                    icon = Icons.Outlined.Save,
+                    title = "Tidak ada draf",
+                    message = "Buka pratinjau cetak terlebih dahulu untuk mengubah pengaturan.",
+                    actionLabel = "Kembali",
+                    onAction = onBack
+                )
+            }
+        }
+        return
+    }
+
+    AppScaffold(title = "Pengaturan Cetak", subtitle = d.title, onBack = onBack) {
+        ScreenScroll {
+            GlassCard {
+                PrintSettingsPanel(
+                    settings = d.settings,
+                    onChange = { updated -> container.printDraft.update { it?.copy(settings = updated) } }
+                )
+            }
+
+            SectionTitle("Preset", "${presets.size}")
+            if (presets.isEmpty()) {
+                GlassCard {
+                    Text("Belum ada preset.", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Simpan kombinasi pengaturan yang sering dipakai.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                presets.forEach { preset ->
+                    GlassCard(padding = 12) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(preset.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    container.printRepository.decodeSettings(preset.settingsJson).paper.displayName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = {
+                                val applied = container.printRepository.decodeSettings(preset.settingsJson)
+                                container.printDraft.update { it?.copy(settings = applied) }
+                            }) { Text("Terapkan") }
+                            IconButton(onClick = { scope.launch { container.printRepository.deletePreset(preset) } }) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus preset")
+                            }
+                        }
+                    }
+                }
+            }
+
+            SecondaryButton("Simpan pengaturan sebagai preset", icon = Icons.Outlined.Save) {
+                presetName = "Preset ${presets.size + 1}"
+                showSaveDialog = true
+            }
+
+            PrimaryButton("Selesai", onClick = onBack)
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+
+    if (showSaveDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text("Simpan preset") },
+            text = {
+                Column {
+                    LabeledTextField(
+                        label = "Nama preset",
+                        value = presetName,
+                        onValueChange = { presetName = it }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Menyimpan: ${d.settings.paper.displayName}, ${d.settings.colorMode}, ${d.settings.quality}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = presetName.isNotBlank(),
+                    onClick = {
+                        val name = presetName.trim()
+                        if (name.isNotEmpty()) {
+                            scope.launch {
+                                container.printRepository.savePreset(name, d.settings)
+                                showSaveDialog = false
+                            }
+                        }
+                    }
+                ) { Text("Simpan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+}

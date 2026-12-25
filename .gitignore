@@ -10,3 +10,6 @@ captures/
 app/build/
 *.apk
 *.aab
+
+!ALTOMEDIA/apk/*.apk
+!ALTOMEDIA/aab/*.aab

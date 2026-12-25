@@ -19,6 +19,7 @@ class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
     val database: AppDatabase = AppDatabase.get(appContext)
     val settings: SettingsRepository = SettingsRepository(appContext)
+    val printDraft: PrintDraftStore = PrintDraftStore()
     val printRepository: PrintRepository = PrintRepository(database)
     val usb: UsbDeviceRepository = UsbDeviceRepository(appContext)
     val imageEngine: ImageEngine = ImageEngine(appContext)
