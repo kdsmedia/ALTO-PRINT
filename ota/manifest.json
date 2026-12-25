@@ -1,21 +1,21 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.10",
-  "version_code": 11,
+  "version_name": "1.0.11",
+  "version_code": 12,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.10-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.10-release.apk",
-  "sha256": "51880835f8e678119db195c957bfcae560ffee458b954961f36e27ff0e73a713",
+  "apk_file": "AltoPrint-1.0.11-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.11-release.apk",
+  "sha256": "fd83e144b1b3b01b27f918e068420d8e4157020beda78860eb87e20ad7c6c002",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.10",
-  "description": "OTA otomatis selalu memunculkan popup pembaruan saat aplikasi dibuka, plus Dashboard baru yang modern dan profesional.",
+  "title": "Pembaruan AltoPrint 1.0.11",
+  "description": "Perbaikan unduhan OTA yang berhenti di 0% dengan unduhan HTTPS langsung dan progres yang akurat.",
   "changelog": [
-    "OTA memeriksa pembaruan otomatis setiap aplikasi dibuka dan saat kembali ke depan.",
-    "Popup pembaruan muncul otomatis tanpa perlu menekan Periksa Pembaruan.",
-    "Pemeriksaan otomatis tetap berjalan berkala selama aplikasi aktif.",
-    "Dashboard baru: header modern, kartu printer, enam menu 3D, dan kartu tips.",
-    "Tema terang menjadi default dengan tetap menyediakan opsi tema gelap."
+    "Unduhan OTA tidak lagi memakai DownloadManager.",
+    "APK diunduh langsung melalui HTTPS dengan progres persentase.",
+    "Batas waktu koneksi dan baca mencegah unduhan menggantung.",
+    "Ukuran, SHA-256, dan sertifikat APK tetap diverifikasi sebelum pemasangan.",
+    "Pesan kesalahan unduhan ditampilkan langsung di halaman OTA."
   ],
   "size_bytes": 12182319
 }

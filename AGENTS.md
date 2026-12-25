@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.10` (versionCode 11), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.11` (versionCode 12), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -35,6 +35,9 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
   3D cards, a printer status card, six 3-column actions, and a tips card.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
+- APK downloads stream directly over HTTPS into `filesDir/updates` with progress,
+  size, SHA-256, and signature checks. Do not reintroduce DownloadManager, which
+  could sit at 0% on some devices.
 
 ## Artifacts
 

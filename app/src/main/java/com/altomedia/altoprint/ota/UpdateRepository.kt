@@ -1,8 +1,6 @@
 package com.altomedia.altoprint.ota
 
-import android.app.DownloadManager
 import android.content.Context
-import android.os.Environment
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -17,6 +15,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -103,6 +102,7 @@ class UpdateRepository(private val context: Context) {
         onProgress: (Float?) -> Unit
     ): DownloadResult = withContext(Dispatchers.IO) {
         var target: File? = null
+        var partial: File? = null
         try {
             if (!UpdatePolicy.isAllowedApkUrl(manifest.apkUrl)) {
                 return@withContext DownloadResult.Failed("URL APK tidak diizinkan")
@@ -110,81 +110,103 @@ class UpdateRepository(private val context: Context) {
             val dir = downloadDirectory()
             dir.listFiles()?.forEach { stale -> stale.delete() }
             target = File(dir, "altoprint-update-${manifest.versionCode}.apk")
-            val manager = context.getSystemService(DownloadManager::class.java)
-                ?: return@withContext DownloadResult.Failed("DownloadManager tidak tersedia")
-            val request = DownloadManager.Request(Uri.parse(manifest.apkUrl))
-                .setTitle("AltoPrint ${manifest.versionName}")
-                .setDescription("Mengunduh pembaruan aplikasi")
-                .setMimeType("application/vnd.android.package-archive")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(false)
-                .setDestinationInExternalFilesDir(
-                    context,
-                    Environment.DIRECTORY_DOWNLOADS,
-                    "altoprint-update-${manifest.versionCode}.apk"
-                )
-            val downloadId = manager.enqueue(request)
+            partial = File(dir, "${target.name}.part")
+            val connection = openDownloadConnection(manifest.apkUrl)
             try {
-                onProgress(0f)
-                while (currentCoroutineContext().isActive) {
-                    val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
-                    cursor.use { c ->
-                        if (!c.moveToFirst()) {
-                            return@withContext DownloadResult.Failed("Unduhan tidak ditemukan")
-                        }
-                        val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                        val downloaded = c.getLong(
-                            c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                        )
-                        val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                        if (total > 0) onProgress((downloaded.toFloat() / total).coerceIn(0f, 1f))
-                        when (status) {
-                            DownloadManager.STATUS_SUCCESSFUL -> {
-                                val uri = manager.getUriForDownloadedFile(downloadId)
-                                    ?: return@withContext DownloadResult.Failed("Berkas unduhan tidak tersedia")
-                                context.contentResolver.openInputStream(uri)?.use { input ->
-                                    FileOutputStream(target).use { output -> input.copyTo(output, 64 * 1024) }
-                                } ?: return@withContext DownloadResult.Failed("Tidak dapat membaca unduhan")
-                                val written = target.length()
-                                if (manifest.sizeBytes > 0 && written != manifest.sizeBytes) {
-                                    target.delete()
-                                    manager.remove(downloadId)
-                                    return@withContext DownloadResult.Failed(
-                                        "Ukuran paket tidak cocok ($written != ${manifest.sizeBytes})"
-                                    )
-                                }
-                                val hash = sha256(target)
-                                manager.remove(downloadId)
-                                if (!hash.equals(manifest.sha256, ignoreCase = true)) {
-                                    target.delete()
-                                    return@withContext DownloadResult.Failed("Checksum SHA-256 tidak cocok")
-                                }
-                                onProgress(1f)
-                                return@withContext DownloadResult.Success(target)
-                            }
-                            DownloadManager.STATUS_FAILED -> {
-                                val reason = c.getInt(
-                                    c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)
-                                )
-                                manager.remove(downloadId)
-                                return@withContext DownloadResult.Failed("Unduhan gagal (kode $reason)")
-                            }
-                            else -> Unit
-                        }
-                    }
-                    delay(500)
+                val responseLength = connection.contentLengthLong
+                val total = when {
+                    responseLength > 0 -> responseLength
+                    manifest.sizeBytes > 0 -> manifest.sizeBytes
+                    else -> -1L
                 }
-                manager.remove(downloadId)
-                DownloadResult.Failed("Unduhan dibatalkan")
-            } catch (t: Throwable) {
-                manager.remove(downloadId)
-                throw t
+                onProgress(if (total > 0) 0f else null)
+                connection.inputStream.use { input ->
+                    FileOutputStream(partial).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var downloaded = 0L
+                        var lastPercent = -1
+                        while (currentCoroutineContext().isActive) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val progress = if (total > 0) {
+                                (downloaded.toFloat() / total).coerceIn(0f, 1f)
+                            } else null
+                            val percent = progress?.let { (it * 100).toInt() } ?: -1
+                            if (percent != lastPercent) {
+                                onProgress(progress)
+                                lastPercent = percent
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+            } finally {
+                connection.disconnect()
             }
+            if (!currentCoroutineContext().isActive) {
+                partial.delete()
+                return@withContext DownloadResult.Failed("Unduhan dibatalkan")
+            }
+            val written = partial.length()
+            if (written <= 0L) {
+                partial.delete()
+                return@withContext DownloadResult.Failed("Berkas unduhan kosong")
+            }
+            if (manifest.sizeBytes > 0 && written != manifest.sizeBytes) {
+                partial.delete()
+                return@withContext DownloadResult.Failed(
+                    "Ukuran paket tidak cocok ($written != ${manifest.sizeBytes})"
+                )
+            }
+            val hash = sha256(partial)
+            if (!hash.equals(manifest.sha256, ignoreCase = true)) {
+                partial.delete()
+                return@withContext DownloadResult.Failed("Checksum SHA-256 tidak cocok")
+            }
+            if (target.exists()) target.delete()
+            if (!partial.renameTo(target)) {
+                partial.copyTo(target, overwrite = true)
+                partial.delete()
+            }
+            onProgress(1f)
+            DownloadResult.Success(target)
         } catch (t: Throwable) {
+            partial?.delete()
             target?.delete()
             DownloadResult.Failed(t.message ?: "Unduhan gagal")
         }
+    }
+
+    private fun openDownloadConnection(url: String): HttpURLConnection {
+        var current = URL(url)
+        repeat(6) {
+            val connection = (current.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                instanceFollowRedirects = true
+                useCaches = false
+                setRequestProperty("Accept", "application/vnd.android.package-archive")
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("User-Agent", "AltoPrint-Android")
+            }
+            val code = connection.responseCode
+            if (code in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) throw IOException("Pengalihan tanpa lokasi")
+                current = URL(current, location)
+            } else {
+                if (code !in 200..299) {
+                    connection.disconnect()
+                    throw IOException("Server APK merespons $code")
+                }
+                return connection
+            }
+        }
+        throw IOException("Terlalu banyak pengalihan")
     }
 
     fun sha256(file: File): String? {
