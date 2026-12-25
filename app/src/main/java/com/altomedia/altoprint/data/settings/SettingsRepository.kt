@@ -25,8 +25,8 @@ class SettingsRepository(private val context: Context) {
 
     val settings: Flow<AppSettings> = context.settingsStore.data.map { p ->
         AppSettings(
-            themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME] ?: "SYSTEM") }
-                .getOrDefault(ThemeMode.SYSTEM),
+            themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME] ?: "LIGHT") }
+                .getOrDefault(ThemeMode.LIGHT),
             defaultFolderUri = p[Keys.FOLDER],
             historyRetentionDays = p[Keys.RETENTION] ?: 90,
             autoCheckUpdates = p[Keys.AUTO_UPDATE] ?: true,

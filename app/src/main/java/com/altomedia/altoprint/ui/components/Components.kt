@@ -79,10 +79,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.altomedia.altoprint.AltoprintApp
@@ -263,6 +265,9 @@ fun AppScaffold(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    titleStyle: TextStyle? = null,
+    showTopDivider: Boolean = true,
+    topBarHeight: Dp = 50.dp,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -274,16 +279,18 @@ fun AppScaffold(
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(topBarHeight)
                 .drawBehind {
-                    drawLine(
-                        AppBorder.copy(alpha = 0.65f),
-                        Offset(0f, size.height),
-                        Offset(size.width, size.height),
-                        1.dp.toPx()
-                    )
+                    if (showTopDivider) {
+                        drawLine(
+                            AppBorder.copy(alpha = 0.65f),
+                            Offset(0f, size.height),
+                            Offset(size.width, size.height),
+                            1.dp.toPx()
+                        )
+                    }
                 }
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
@@ -295,16 +302,16 @@ fun AppScaffold(
                     )
                 }
             } else if (leading != null) {
-                Box(Modifier.padding(start = 6.dp, end = 6.dp)) { leading() }
+                Box(Modifier.padding(start = 4.dp, end = 4.dp)) { leading() }
             }
             Column(
                 Modifier
                     .weight(1f)
-                    .padding(start = if (onBack != null || leading != null) 2.dp else 14.dp)
+                    .padding(start = if (onBack != null || leading != null) 4.dp else 14.dp)
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = titleStyle ?: MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -385,13 +392,13 @@ fun StatusPill(text: String, tone: Tone, modifier: Modifier = Modifier) {
     val (container, content) = toneColors(tone)
     Surface(
         color = container,
-        shape = RoundedCornerShape(7.dp),
-        border = BorderStroke(1.dp, content.copy(alpha = 0.16f)),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, content.copy(alpha = 0.20f)),
+        shadowElevation = 0.dp,
         modifier = modifier
     ) {
         Row(
-            Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -851,23 +858,55 @@ fun IconTile(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
-    size: Int = 44
+    size: Int = 44,
+    solid: Boolean = false
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape((size * 0.28f).dp)
-    val topAlpha = if (dark) 0.30f else 0.20f
-    val bottomAlpha = if (dark) 0.08f else 0.04f
-    val glow = tint.copy(alpha = if (dark) 0.32f else 0.18f)
+    val top = if (solid) lerp(tint, Color.White, 0.16f) else tint.copy(alpha = if (dark) 0.30f else 0.20f)
+    val bottom = if (solid) lerp(tint, Color.Black, 0.10f) else tint.copy(alpha = if (dark) 0.08f else 0.04f)
+    val glow = tint.copy(alpha = if (solid) 0.34f else if (dark) 0.32f else 0.18f)
     Box(
         modifier
             .size(size.dp)
-            .shadow(5.dp, shape, clip = false, ambientColor = glow, spotColor = glow)
+            .shadow(6.dp, shape, clip = false, ambientColor = glow, spotColor = glow)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(tint.copy(alpha = topAlpha), tint.copy(alpha = bottomAlpha))))
-            .border(1.dp, tint.copy(alpha = if (dark) 0.35f else 0.22f), shape),
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .border(1.dp, if (solid) Color.White.copy(alpha = 0.20f) else tint.copy(alpha = if (dark) 0.35f else 0.22f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.5f).dp))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (solid) Color.White else tint,
+            modifier = Modifier.size((size * 0.5f).dp)
+        )
+    }
+}
+
+@Composable
+fun HeaderIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = CircleShape
+    val fill = if (dark) AppCardTop else Color.White
+    val border = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFFDCE3EC)
+    val glow = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.24f)
+    Box(
+        Modifier
+            .size(42.dp)
+            .shadow(3.dp, shape, clip = false, ambientColor = glow, spotColor = glow)
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, border, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -880,26 +919,24 @@ fun ActionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    GlassCard(modifier = modifier, onClick = onClick, padding = 9) {
-        IconTile(icon, accent, size = 28)
-        Spacer(Modifier.height(5.dp))
+    GlassCard(modifier = modifier, onClick = onClick, padding = 12) {
+        IconTile(icon, accent, size = 42, solid = true)
+        Spacer(Modifier.height(11.dp))
         Text(
             title,
-            style = MaterialTheme.typography.labelLarge.copy(lineHeight = 15.sp),
-            fontWeight = FontWeight.SemiBold,
-            minLines = 2,
-            maxLines = 2,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, lineHeight = 15.sp),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        if (subtitle.isNotBlank()) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 14.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

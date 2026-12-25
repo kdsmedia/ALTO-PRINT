@@ -1,6 +1,7 @@
 package com.altomedia.altoprint.ota
 
 import android.content.Context
+import android.os.SystemClock
 import com.altomedia.altoprint.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,44 +50,72 @@ class UpdateManager(
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
-    private val _manualCheckTrigger = MutableStateFlow(0)
-    val manualCheckTrigger: StateFlow<Int> = _manualCheckTrigger.asStateFlow()
-
     private val _manualCheckResults = MutableSharedFlow<UpdateCheck>(extraBufferCapacity = 1)
     val manualCheckResults: SharedFlow<UpdateCheck> = _manualCheckResults.asSharedFlow()
+
+    private val _dismissedVersion = MutableStateFlow(0)
+    val dismissedVersion: StateFlow<Int> = _dismissedVersion.asStateFlow()
 
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
     private var started = false
     private var downloadJob: Job? = null
+    private var lastCheckStartedAt = 0L
+
+    @Volatile
+    private var foregroundChecked = false
 
     fun start() {
         if (started) return
         started = true
         scope.launch {
             restoreDownload()
-            var firstRun = true
             while (isActive) {
                 val current = settings.settings.first()
                 val now = System.currentTimeMillis()
-                val due = firstRun || current.lastUpdateCheck <= 0L ||
+                val due = current.lastUpdateCheck <= 0L ||
                     now - current.lastUpdateCheck >= UpdatePolicy.CHECK_INTERVAL_MS
-                if (current.autoCheckUpdates && due) {
+                if (due && claimAutomaticCheck()) {
                     checkInternal(manual = false)
                 }
-                firstRun = false
                 delay(UpdatePolicy.SCHEDULER_TICK_MS)
             }
         }
     }
 
+    /** Runs a check on every app open, then at most every 15 minutes. */
+    fun onForeground() {
+        scope.launch {
+            val current = settings.settings.first()
+            val firstForeground = !foregroundChecked
+            foregroundChecked = true
+            val now = System.currentTimeMillis()
+            val due = firstForeground || current.lastUpdateCheck <= 0L ||
+                now - current.lastUpdateCheck >= UpdatePolicy.FOREGROUND_CHECK_INTERVAL_MS
+            if (due && claimAutomaticCheck()) {
+                checkInternal(manual = false)
+            }
+        }
+    }
+
     fun checkNow(manual: Boolean = true) {
-        if (manual) _manualCheckTrigger.value += 1
         scope.launch {
             val result = checkInternal(manual)
             if (manual) _manualCheckResults.tryEmit(result)
         }
+    }
+
+    fun dismissUpdate(versionCode: Int) {
+        _dismissedVersion.value = versionCode
+    }
+
+    @Synchronized
+    private fun claimAutomaticCheck(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastCheckStartedAt < 30_000L) return false
+        lastCheckStartedAt = now
+        return true
     }
 
     fun download(info: UpdateInfo) {
@@ -137,6 +166,7 @@ class UpdateManager(
             settings.markChecked(System.currentTimeMillis())
             when (result) {
                 is UpdateCheck.Available -> {
+                    _dismissedVersion.value = 0
                     maybeNotify(result.info.manifest)
                 }
                 is UpdateCheck.UpToDate -> {

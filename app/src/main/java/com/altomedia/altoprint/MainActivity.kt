@@ -14,6 +14,11 @@ import com.altomedia.altoprint.ui.navigation.AltoprintNavHost
 import com.altomedia.altoprint.ui.theme.AltoprintTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        (application as AltoprintApp).container.updateManager.onForeground()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

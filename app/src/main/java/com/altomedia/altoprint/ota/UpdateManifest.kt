@@ -41,6 +41,7 @@ object UpdatePolicy {
 
     /** Reference implementation checks every six hours. */
     const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    const val FOREGROUND_CHECK_INTERVAL_MS = 15L * 60L * 1000L
     const val SCHEDULER_TICK_MS = 60L * 1000L
 
     fun isAllowedApkUrl(url: String): Boolean =

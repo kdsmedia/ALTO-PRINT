@@ -2,7 +2,7 @@
 
 Aplikasi Android pencetakan dan utilitas dokumen dari **ALTOMEDIA INDONESIA**.
 Fokus utama: mencetak dan memindai pada **Epson EcoTank L3210 melalui USB OTG**,
-dengan UI Compose navy 3D yang modern, ringkas, dan profesional.
+dengan UI Compose 3D yang modern, terang, dan profesional.
 
 ## Identitas
 
@@ -10,7 +10,7 @@ dengan UI Compose navy 3D yang modern, ringkas, dan profesional.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.9 (versionCode 10) |
+| Versi | 1.0.10 (versionCode 11) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |
@@ -37,9 +37,11 @@ Lihat `ALTOMEDIA/README.md` untuk peringatan keamanan.
 - Diagnostik printer USB (identitas, port status, log)
 - Pembaruan aplikasi OTA: `ALTOMEDIA/version.json`, DownloadManager, SHA-256,
   verifikasi sertifikat, FileProvider, dan installer sistem
-- Pemeriksaan pembaruan dari Pengaturan langsung menampilkan popup update tanpa
-  berpindah halaman, atau pesan bahwa aplikasi sudah versi terbaru
-- UI 3D modern: kartu berlapis, tombol tactile, ikon bercahaya, dan latar navy bergradasi
+- Pemeriksaan pembaruan otomatis saat aplikasi dibuka dan berkala; popup update
+  langsung muncul tanpa perlu memeriksa manual, atau pesan bahwa aplikasi sudah
+  versi terbaru saat diperiksa dari Pengaturan
+- UI 3D modern: kartu berlapis, tombol tactile, ikon gradien, dan latar terang
+  bergradasi dengan opsi tema gelap
 - Menu ringkas 3 kolom di Dashboard serta kartu dan tombol yang hemat ruang
 - Tentang, kebijakan privasi, disclaimer, kontak, rating Play Store, versi build
 

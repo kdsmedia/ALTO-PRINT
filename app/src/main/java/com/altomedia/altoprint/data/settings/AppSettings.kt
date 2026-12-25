@@ -3,7 +3,7 @@ package com.altomedia.altoprint.data.settings
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val defaultFolderUri: String? = null,
     val historyRetentionDays: Int = 90,
     val autoCheckUpdates: Boolean = true,

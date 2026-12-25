@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.9` (versionCode 10), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.10` (versionCode 11), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -28,6 +28,13 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - The GitHub repo is **public**; `ALTOMEDIA/.gitignore` excludes `*.jks` and
   `keystore.properties`. Never commit or upload them. If the repo becomes
   private, remove those ignore rules only with explicit owner consent.
+
+## UI and OTA invariants
+
+- The Dashboard follows the ALTOMEDIA reference: light theme by default, modern
+  3D cards, a printer status card, six 3-column actions, and a tips card.
+- OTA checks on every app open/foreground and periodically while active. When a
+  newer release exists, the update dialog appears without a manual check.
 
 ## Artifacts
 

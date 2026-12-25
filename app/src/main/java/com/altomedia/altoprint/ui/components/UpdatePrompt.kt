@@ -15,11 +15,7 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,9 +27,9 @@ import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.ui.theme.AccentCyan
 
 /**
- * App-wide update prompt. The six-hour worker can discover a release while the
- * user is anywhere in the app, so the dialog is hosted above the nav graph
- * instead of inside [com.altomedia.altoprint.ui.screens.OtaScreen].
+ * App-wide update prompt. Background and foreground checks can discover a
+ * release while the user is anywhere in the app, so the dialog is hosted above
+ * the nav graph instead of inside [com.altomedia.altoprint.ui.screens.OtaScreen].
  */
 @Composable
 fun UpdatePromptHost(onOpenOta: () -> Unit) {
@@ -41,21 +37,12 @@ fun UpdatePromptHost(onOpenOta: () -> Unit) {
     val checkState by container.updateManager.checkState.collectAsStateWithLifecycle()
     val info = (checkState as? UpdateCheck.Available)?.info ?: return
     val manifest = info.manifest
-    val manualCheckTrigger by container.updateManager.manualCheckTrigger.collectAsStateWithLifecycle()
-    var dismissedVersion by rememberSaveable { mutableIntStateOf(0) }
-    var handledTrigger by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(manualCheckTrigger) {
-        if (manualCheckTrigger > handledTrigger) {
-            handledTrigger = manualCheckTrigger
-            dismissedVersion = 0
-        }
-    }
+    val dismissedVersion by container.updateManager.dismissedVersion.collectAsStateWithLifecycle()
 
     if (dismissedVersion >= manifest.versionCode) return
 
     val dismiss = {
-        if (!info.isMandatory) dismissedVersion = manifest.versionCode
+        if (!info.isMandatory) container.updateManager.dismissUpdate(manifest.versionCode)
     }
 
     Dialog(onDismissRequest = dismiss) {
@@ -144,14 +131,14 @@ fun UpdatePromptHost(onOpenOta: () -> Unit) {
 
                 Spacer(Modifier.height(18.dp))
                 PrimaryButton("Perbarui Sekarang", icon = Icons.Outlined.SystemUpdate) {
-                    dismissedVersion = manifest.versionCode
+                    container.updateManager.dismissUpdate(manifest.versionCode)
                     container.updateManager.download(info)
                     onOpenOta()
                 }
                 if (!info.isMandatory) {
                     Spacer(Modifier.height(8.dp))
                     SecondaryButton("Nanti") {
-                        dismissedVersion = manifest.versionCode
+                        container.updateManager.dismissUpdate(manifest.versionCode)
                     }
                 } else {
                     Spacer(Modifier.height(8.dp))
