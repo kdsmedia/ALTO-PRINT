@@ -10,7 +10,7 @@ dengan UI Compose bergaya *Premium 3D Glass*.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.0 (versionCode 1) |
+| Versi | 1.0.1 (versionCode 2) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |

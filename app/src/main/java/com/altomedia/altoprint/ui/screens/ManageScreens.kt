@@ -1,5 +1,9 @@
 package com.altomedia.altoprint.ui.screens
 
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Description
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,16 +11,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -35,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,9 +59,12 @@ import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.ConfirmDialog
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
+import com.altomedia.altoprint.ui.components.NavigationRow
 import com.altomedia.altoprint.ui.components.LabeledTextField
+import com.altomedia.altoprint.ui.components.PillTabs
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
@@ -64,7 +79,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun QueueScreen(onBack: () -> Unit) {
+fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
     val jobs by container.printRepository.activeJobs.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -72,8 +87,9 @@ fun QueueScreen(onBack: () -> Unit) {
     val usbState by container.usb.state.collectAsStateWithLifecycle()
     val connected = usbState is UsbConnectionState.Connected
 
-    AppScaffold(title = "Antrean Cetak", subtitle = "${jobs.size} pekerjaan", onBack = onBack) {
+    AppScaffold(title = "Print Output", subtitle = "${jobs.size} pekerjaan", onBack = onBack) {
         ScreenScroll {
+            SecondaryButton("Riwayat Cetak", icon = Icons.Outlined.History) { onHistory() }
             InfoBanner(
                 text = "Antrean disimpan di perangkat dan diproses satu per satu. " +
                     "Pekerjaan yang terhenti saat aplikasi ditutup akan dipulihkan.",
@@ -154,7 +170,7 @@ fun QueueScreen(onBack: () -> Unit) {
             }
 
             PrimaryButton(
-                if (processing) "Memproses…" else "Proses antrean sekarang",
+                if (processing) "Memproses…" else "Proses Antrean",
                 icon = Icons.Outlined.PlayArrow,
                 enabled = connected && jobs.any { it.state == com.altomedia.altoprint.core.model.PrintJobState.QUEUED },
                 loading = processing
@@ -276,13 +292,15 @@ fun HistoryScreen(onBack: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FileManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val container = rememberContainer()
     var files by remember { mutableStateOf<List<StoredFile>>(emptyList()) }
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("Semua") }
+    var tab by remember { mutableStateOf(0) }
+    var actionTarget by remember { mutableStateOf<StoredFile?>(null) }
     var renaming by remember { mutableStateOf<StoredFile?>(null) }
     var renameText by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<StoredFile?>(null) }
@@ -296,37 +314,53 @@ fun FileManagerScreen(onBack: () -> Unit) {
 
     val filtered = files.filter { file ->
         val matchesQuery = query.isBlank() || file.name.contains(query, ignoreCase = true)
-        val matchesFilter = when (filter) {
-            "PDF" -> file.mime == "application/pdf"
-            "Gambar" -> file.mime.startsWith("image/")
-            "Lainnya" -> !file.mime.startsWith("image/") && file.mime != "application/pdf"
+        val matchesTab = when (tab) {
+            1 -> file.mime == "application/pdf"
+            2 -> file.mime.startsWith("image/")
+            3 -> file.file.parentFile?.name == com.altomedia.altoprint.files.AppFileStore.SCANS
             else -> true
         }
-        matchesQuery && matchesFilter
+        matchesQuery && matchesTab
     }
 
-    AppScaffold(title = "Berkas", subtitle = "Folder aplikasi", onBack = onBack) {
+    AppScaffold(title = "Local File", subtitle = "File manager & history", onBack = onBack) {
         ScreenScroll {
-            GlassCard(padding = 14) {
-                KeyValueRow("Jumlah berkas", files.size.toString())
-                KeyValueRow("Total ukuran", formatBytes(files.sumOf { it.sizeBytes }))
-                KeyValueRow("Lokasi", "Penyimpanan aplikasi (Exports, Scans, Documents)")
-            }
-
-            LabeledTextField(
-                label = "Cari berkas",
-                value = query,
-                onValueChange = { query = it }
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Semua", "PDF", "Gambar", "Lainnya").forEach { option ->
-                    FilterChip(
-                        selected = filter == option,
-                        onClick = { filter = option },
-                        label = { Text(option) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Penyimpanan aplikasi", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Exports · Scans · Documents",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("${files.size} berkas", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        formatBytes(files.sumOf { it.sizeBytes }),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+
+            PillTabs(
+                labels = listOf("Recent", "PDF", "Foto", "Scan"),
+                selectedIndex = tab,
+                onSelect = { tab = it }
+            )
+
+            androidx.compose.material3.OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Cari berkas…") },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Search, contentDescription = null)
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (message != null) {
                 InfoBanner(text = message!!, tone = Tone.INFO)
@@ -345,44 +379,84 @@ fun FileManagerScreen(onBack: () -> Unit) {
             } else {
                 filtered.forEach { file ->
                     GlassCard(padding = 12) {
-                        Column {
-                            Text(
-                                file.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                "${file.mime} · ${formatBytes(file.sizeBytes)} · ${formatDateTime(file.lastModified)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                IconButton(onClick = {
-                                    runCatching { FileSharing.open(context, file.file) }
-                                        .onFailure { message = "Tidak ada aplikasi untuk membuka berkas ini." }
-                                }) {
-                                    Icon(Icons.Outlined.OpenInNew, contentDescription = "Buka")
-                                }
-                                IconButton(onClick = { FileSharing.share(context, listOf(file.file)) }) {
-                                    Icon(Icons.Outlined.Share, contentDescription = "Bagikan")
-                                }
-                                IconButton(onClick = {
-                                    renaming = file
-                                    renameText = file.name
-                                }) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Ubah nama")
-                                }
-                                IconButton(onClick = { deleting = file }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus")
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(fileIcon(file.mime), fileAccent(file.mime), size = 42)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    file.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${file.mime.substringAfterLast('/').uppercase()} · ${formatBytes(file.sizeBytes)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    formatDateTime(file.lastModified),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { actionTarget = file }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "Aksi berkas")
                             }
                         }
                     }
                 }
             }
-            SecondaryButton("Muat ulang daftar") { refresh(); message = null }
+            SecondaryButton("Muat ulang daftar", icon = Icons.Outlined.Refresh) {
+                refresh(); message = null
+            }
             Spacer(Modifier.height(6.dp))
+        }
+    }
+
+    actionTarget?.let { file ->
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { actionTarget = null },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 28.dp)) {
+                Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${file.mime} · ${formatBytes(file.sizeBytes)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                NavigationRow("Open", "Buka dengan aplikasi lain", Icons.Outlined.OpenInNew) {
+                    actionTarget = null
+                    runCatching { FileSharing.open(context, file.file) }
+                        .onFailure { message = "Tidak ada aplikasi untuk membuka berkas ini." }
+                }
+                NavigationRow("Copy Path", file.file.absolutePath, Icons.Outlined.ContentCopy) {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("AltoPrint path", file.file.absolutePath))
+                    actionTarget = null
+                    message = "Path disalin ke clipboard."
+                }
+                NavigationRow("Rename", "Ubah nama berkas", Icons.Outlined.Edit) {
+                    renaming = file
+                    renameText = file.name
+                    actionTarget = null
+                }
+                NavigationRow("Share", "Bagikan berkas", Icons.Outlined.Share) {
+                    actionTarget = null
+                    FileSharing.share(context, listOf(file.file))
+                }
+                NavigationRow(
+                    "Delete",
+                    "Hapus permanen",
+                    Icons.Outlined.DeleteOutline,
+                    accent = MaterialTheme.colorScheme.error
+                ) {
+                    deleting = file
+                    actionTarget = null
+                }
+            }
         }
     }
 
@@ -426,4 +500,16 @@ fun FileManagerScreen(onBack: () -> Unit) {
             onDismiss = { deleting = null }
         )
     }
+}
+
+private fun fileIcon(mime: String) = when {
+    mime == "application/pdf" -> Icons.Outlined.PictureAsPdf
+    mime.startsWith("image/") -> Icons.Outlined.Image
+    else -> Icons.Outlined.Description
+}
+
+private fun fileAccent(mime: String) = when {
+    mime == "application/pdf" -> Color(0xFFFF8A80)
+    mime.startsWith("image/") -> Color(0xFF7CC7F7)
+    else -> Color(0xFFF7C873)
 }

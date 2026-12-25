@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +56,7 @@ import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.LabeledTextField
+import com.altomedia.altoprint.ui.components.PillTabs
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
@@ -84,6 +86,8 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
     var margin by remember { mutableStateOf(4f) }
     var ec by remember { mutableStateOf(ErrorCorrectionLevel.M) }
     var barcodeHeight by remember { mutableStateOf(320f) }
+    var foreground by remember { mutableStateOf(Color.Black) }
+    var background by remember { mutableStateOf(Color.White) }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedFile by remember { mutableStateOf<File?>(null) }
@@ -93,7 +97,9 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
         sizePx = size.roundToInt(),
         marginModules = margin.roundToInt(),
         errorCorrection = ec,
-        barcodeHeightPx = barcodeHeight.roundToInt()
+        barcodeHeightPx = barcodeHeight.roundToInt(),
+        foreground = foreground.toArgb(),
+        background = background.toArgb()
     )
 
     fun generate() {
@@ -137,10 +143,11 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
 
     AppScaffold(title = "QR & Barcode", subtitle = "Buat, simpan, cetak", onBack = onBack) {
         ScreenScroll {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = tab == 0, onClick = { tab = 0; bitmap = null; error = null }, label = { Text("QR Code") })
-                FilterChip(selected = tab == 1, onClick = { tab = 1; bitmap = null; error = null }, label = { Text("Barcode") })
-            }
+            PillTabs(
+                labels = listOf("QR Code", "Barcode"),
+                selectedIndex = tab,
+                onSelect = { tab = it; bitmap = null; error = null }
+            )
 
             if (tab == 0) {
                 GlassCard {
@@ -243,8 +250,27 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 }
             }
 
+            SectionTitle("Style")
             GlassCard {
-                SectionTitle("Gaya")
+                Text("Warna kode", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = foreground == Color.Black && background == Color.White,
+                        onClick = { foreground = Color.Black; background = Color.White },
+                        label = { Text("Hitam") }
+                    )
+                    FilterChip(
+                        selected = foreground == Color(0xFF2F6FE4) && background == Color.White,
+                        onClick = { foreground = Color(0xFF2F6FE4); background = Color.White },
+                        label = { Text("Biru") }
+                    )
+                    FilterChip(
+                        selected = foreground == Color.White && background == Color.Black,
+                        onClick = { foreground = Color.White; background = Color.Black },
+                        label = { Text("Invert") }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
                 SliderRow(
                     label = "Ukuran",
                     value = size,
@@ -292,7 +318,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .background(Color.White)
+                            .background(background, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                             .padding(12.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -305,7 +331,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("PNG", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
+                        SecondaryButton("Simpan PNG", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
                             scope.launch {
                                 val file = withContext(Dispatchers.IO) { saveImage(true) }
                                 savedFile = file
@@ -348,7 +374,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                             }
                         }
                     }
-                    PrimaryButton("Cetak kode", icon = Icons.Outlined.Print) {
+                    PrimaryButton("Cetak Langsung", icon = Icons.Outlined.Print) {
                         scope.launch {
                             val file = withContext(Dispatchers.IO) { saveImage(true) }
                             if (file == null) {

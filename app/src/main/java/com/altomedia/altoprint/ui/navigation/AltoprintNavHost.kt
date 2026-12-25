@@ -121,7 +121,10 @@ fun AltoprintNavHost() {
             FileManagerScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.QUEUE) {
-            QueueScreen(onBack = { nav.popBackStack() })
+            QueueScreen(
+                onBack = { nav.popBackStack() },
+                onHistory = { nav.navigate(Routes.HISTORY) }
+            )
         }
         composable(Routes.HISTORY) {
             HistoryScreen(onBack = { nav.popBackStack() })

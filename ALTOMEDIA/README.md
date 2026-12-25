@@ -52,7 +52,7 @@ cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/apk/AltoPrint-<versi>
 cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/aab/AltoPrint-<versi>-release.aab
 ```
 
-## Sertifikat rilis (APK 1.0.0)
+## Sertifikat rilis
 
 - DN: `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID`
 - SHA-256: `28a74a9c9c36b22efdd0dff17be2c2012e1c160f2e0ab8f0fef69d8306568c9e`

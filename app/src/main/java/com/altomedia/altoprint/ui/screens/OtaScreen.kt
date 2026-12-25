@@ -40,6 +40,7 @@ import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.LabeledTextField
+import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
@@ -47,6 +48,7 @@ import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.theme.AccentCyan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +70,7 @@ fun OtaScreen(onBack: () -> Unit) {
     var signature by remember { mutableStateOf<SignatureResult?>(null) }
     var installMessage by remember { mutableStateOf<String?>(null) }
     var pendingPermission by remember { mutableStateOf<android.content.Intent?>(null) }
+    var advanced by remember { mutableStateOf(false) }
 
     LaunchedEffect(settings.manifestUrl) {
         if (url.isBlank()) url = settings.manifestUrl
@@ -115,8 +118,33 @@ fun OtaScreen(onBack: () -> Unit) {
         }
     }
 
+    val available = checkResult as? UpdateCheck.Available
     AppScaffold(title = "Pembaruan Aplikasi", subtitle = "OTA langsung (APK)", onBack = onBack) {
         ScreenScroll {
+            GlassCard {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    IconTile(Icons.Outlined.CloudDownload, AccentCyan, size = 46)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Pembaruan Aplikasi", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "v${BuildConfig.VERSION_NAME}" +
+                                (available?.let { "  →  v${it.info.manifest.versionName}" } ?: ""),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            if (available == null) "Periksa ketersediaan pembaruan terbaru"
+                            else "Versi baru siap diunduh",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    StatusPill(
+                        if (available == null) "Cek" else "Baru",
+                        if (available == null) Tone.NEUTRAL else Tone.INFO
+                    )
+                }
+            }
+
             GlassCard {
                 SectionTitle("Versi terpasang")
                 KeyValueRow("Nama", "AltoPrint")
@@ -130,13 +158,18 @@ fun OtaScreen(onBack: () -> Unit) {
                 )
             }
 
-            LabeledTextField(
-                label = "URL manifest (HTTPS)",
-                value = url,
-                onValueChange = { url = it },
-                supporting = "Contoh: https://.../ota/manifest.json"
-            )
-            PrimaryButton("Periksa pembaruan", icon = Icons.Outlined.Refresh, loading = checking) { startCheck() }
+            PrimaryButton("Periksa Pembaruan", icon = Icons.Outlined.Refresh, loading = checking) { startCheck() }
+            SecondaryButton(
+                if (advanced) "Sembunyikan pengaturan manifest" else "Pengaturan manifest"
+            ) { advanced = !advanced }
+            if (advanced) {
+                LabeledTextField(
+                    label = "URL manifest (HTTPS)",
+                    value = url,
+                    onValueChange = { url = it },
+                    supporting = "Contoh: https://.../ota/manifest.json"
+                )
+            }
 
             when (val result = checkResult) {
                 null -> Unit
@@ -176,7 +209,7 @@ fun OtaScreen(onBack: () -> Unit) {
                         KeyValueRow("SHA-256", info.manifest.sha256.take(24) + "…")
                         if (info.manifest.changelog.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
-                            Text("Perubahan:", style = MaterialTheme.typography.titleMedium)
+                            SectionTitle("Changelog")
                             Text(
                                 info.manifest.changelog,
                                 style = MaterialTheme.typography.bodySmall,
@@ -267,6 +300,7 @@ fun OtaScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            SecondaryButton("Nanti") { onBack() }
             Spacer(Modifier.height(6.dp))
         }
     }

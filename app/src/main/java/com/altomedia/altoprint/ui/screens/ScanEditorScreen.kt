@@ -1,11 +1,13 @@
 package com.altomedia.altoprint.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -154,7 +156,7 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
         }.getOrNull()
     }
 
-    AppScaffold(title = "Editor Gambar", subtitle = uri?.let { displayName(context, it) } ?: "Pilih gambar", onBack = onBack) {
+    AppScaffold(title = "Scan Editor", subtitle = uri?.let { displayName(context, it) } ?: "Pilih gambar", onBack = onBack) {
         ScreenScroll {
             if (uri == null) {
                 GlassCard {
@@ -172,7 +174,8 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(3f / 4f)
-                            .background(Color(0xFF101820)),
+                            .background(Color(0xFF0B1A2A), RoundedCornerShape(12.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         val bmp = edited ?: original
@@ -303,7 +306,7 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     InfoBanner(text = message!!, tone = Tone.SUCCESS)
                 }
 
-                PrimaryButton("Simpan salinan", icon = Icons.Outlined.Save, enabled = edited != null) {
+                PrimaryButton("Simpan Hasil", icon = Icons.Outlined.Save, enabled = edited != null) {
                     scope.launch {
                         val file = withContext(Dispatchers.IO) { saveCopy() }
                         if (file != null) {
@@ -317,7 +320,7 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 SecondaryButton("Bagikan hasil", icon = Icons.Outlined.Share, enabled = savedFile != null) {
                     savedFile?.let { FileSharing.share(context, listOf(it)) }
                 }
-                SecondaryButton("Cetak hasil", icon = Icons.Outlined.Print, enabled = edited != null) {
+                SecondaryButton("Cetak Langsung", icon = Icons.Outlined.Print, enabled = edited != null) {
                     scope.launch {
                         val file = withContext(Dispatchers.IO) { saveCopy() }
                         if (file != null) {

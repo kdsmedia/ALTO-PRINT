@@ -21,7 +21,13 @@ import androidx.core.view.WindowCompat
 
 val BrandBlue = Color(0xFF1259C3)
 val BrandCyan = Color(0xFF00A7C4)
-val BrandDeep = Color(0xFF071426)
+val BrandDeep = Color(0xFF05121F)
+
+val ActionBlue = Color(0xFF2F6FE4)
+val AccentCyan = Color(0xFF4CC9F0)
+val ConnectedGreen = Color(0xFF57D9A3)
+val CardNavy = Color(0xFF0A1B2E)
+val CardNavyDeep = Color(0xFF071726)
 
 private val LightColors = lightColorScheme(
     primary = BrandBlue,
@@ -47,26 +53,26 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9CC6FF),
-    onPrimary = Color(0xFF002F63),
-    primaryContainer = Color(0xFF0B3D7A),
-    onPrimaryContainer = Color(0xFFD9E7FF),
-    secondary = Color(0xFF5FD4EC),
-    onSecondary = Color(0xFF00363F),
-    secondaryContainer = Color(0xFF00515F),
-    onSecondaryContainer = Color(0xFFB9ECF7),
-    tertiary = Color(0xFFC3B4FF),
+    primary = Color(0xFF7CC7F7),
+    onPrimary = Color(0xFF04202F),
+    primaryContainer = Color(0xFF123A5A),
+    onPrimaryContainer = Color(0xFFD6F1FF),
+    secondary = ConnectedGreen,
+    onSecondary = Color(0xFF052018),
+    secondaryContainer = Color(0xFF0F3B2C),
+    onSecondaryContainer = Color(0xFFB6F7DB),
+    tertiary = Color(0xFFC0B3FF),
     onTertiary = Color(0xFF2A1A6E),
     background = BrandDeep,
     onBackground = Color(0xFFE5EFFC),
-    surface = Color(0xFF0C1E33),
+    surface = CardNavy,
     onSurface = Color(0xFFE5EFFC),
-    surfaceVariant = Color(0xFF16304D),
-    onSurfaceVariant = Color(0xFFB3C7E0),
-    outline = Color(0xFF3D5B7D),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A)
+    surfaceVariant = Color(0xFF102840),
+    onSurfaceVariant = Color(0xFFA9C0D8),
+    outline = Color(0xFF27445F),
+    error = Color(0xFFFF9B95),
+    onError = Color(0xFF3B0503),
+    errorContainer = Color(0xFF4A1210)
 )
 
 private val AltoprintTypography = Typography(

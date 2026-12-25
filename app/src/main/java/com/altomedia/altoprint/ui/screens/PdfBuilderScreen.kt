@@ -6,18 +6,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -34,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -95,6 +99,7 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedPage by remember { mutableStateOf(0) }
 
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach { takePersistableRead(context, it) }
@@ -145,7 +150,7 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
         }
     }.getOrNull()
 
-    AppScaffold(title = "PDF Builder", subtitle = "Susun PDF dari gambar", onBack = onBack) {
+    AppScaffold(title = "Buat Dokumen PDF", subtitle = "Susun PDF dari gambar", onBack = onBack) {
         ScreenScroll {
             InfoBanner(
                 text = "Setiap gambar menjadi satu halaman. Urutan dapat diubah sebelum disimpan. " +
@@ -165,78 +170,123 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
                 }
             } else {
                 SectionTitle("Halaman", "${pages.size}")
-                pages.forEachIndexed { index, page ->
-                    GlassCard(padding = 10) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(54.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFE9EEF5)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (page.blank || page.uri == null) {
-                                    Icon(Icons.Outlined.NoteAdd, contentDescription = null)
-                                } else {
-                                    AsyncImage(
-                                        model = page.uri,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(54.dp)
-                                    )
-                                }
-                            }
-                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                                Text(
-                                    "Halaman ${index + 1}",
-                                    style = MaterialTheme.typography.bodyMedium
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(pages) { index, page ->
+                        val selected = selectedPage == index
+                        Box(
+                            Modifier
+                                .size(84.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF0B1A2A))
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else Color.White.copy(alpha = 0.12f),
+                                    RoundedCornerShape(10.dp)
                                 )
-                                Text(
-                                    if (page.blank) "Halaman kosong"
-                                    else page.uri?.let { com.altomedia.altoprint.ui.print.displayName(context, it) } ?: "-",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                .clickable { selectedPage = index },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (page.blank || page.uri == null) {
+                                Icon(Icons.Outlined.NoteAdd, contentDescription = "Halaman kosong")
+                            } else {
+                                AsyncImage(
+                                    model = page.uri,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                if (page.rotation != 0) {
-                                    Text("Rotasi ${page.rotation}°", style = MaterialTheme.typography.labelMedium)
-                                }
                             }
-                            IconButton(
-                                onClick = { pages[index] = page.copy(rotation = (page.rotation + 90) % 360) },
-                                enabled = !page.blank
-                            ) {
-                                Icon(Icons.Outlined.RotateRight, contentDescription = "Putar")
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (index > 0) {
-                                        val previous = pages[index - 1]
-                                        pages[index - 1] = page
-                                        pages[index] = previous
-                                    }
-                                },
-                                enabled = index > 0
-                            ) {
-                                Icon(Icons.Outlined.ArrowUpward, contentDescription = "Naik")
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (index < pages.lastIndex) {
-                                        val next = pages[index + 1]
-                                        pages[index + 1] = page
-                                        pages[index] = next
-                                    }
-                                },
-                                enabled = index < pages.lastIndex
-                            ) {
-                                Icon(Icons.Outlined.ArrowDownward, contentDescription = "Turun")
-                            }
-                            IconButton(onClick = { pages.removeAt(index) }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus")
+                            Text(
+                                "${index + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .background(Color.Black.copy(alpha = 0.6f))
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                    item {
+                        Box(
+                            Modifier
+                                .size(84.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.04f))
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                                .clickable { pickLauncher.launch(arrayOf("image/*")) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = "Tambah halaman")
+                        }
+                    }
+                }
+
+                val index = selectedPage.coerceIn(0, pages.lastIndex)
+                val page = pages[index]
+                GlassCard(padding = 10) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF0B1A2A)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (page.blank || page.uri == null) {
+                                Icon(Icons.Outlined.NoteAdd, contentDescription = null)
+                            } else {
+                                AsyncImage(
+                                    model = page.uri,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Text("Halaman ${index + 1}", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (page.blank) "Halaman kosong"
+                                else page.uri?.let { com.altomedia.altoprint.ui.print.displayName(context, it) } ?: "-",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = { pages[index] = page.copy(rotation = (page.rotation + 90) % 360) },
+                            enabled = !page.blank
+                        ) {
+                            Icon(Icons.Outlined.RotateRight, contentDescription = "Putar")
+                        }
+                        IconButton(
+                            onClick = { pages.removeAt(index); selectedPage = 0 },
+                        ) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(
+                            enabled = index > 0,
+                            onClick = {
+                                val previous = pages[index - 1]
+                                pages[index - 1] = page
+                                pages[index] = previous
+                                selectedPage = index - 1
+                            }
+                        ) { Icon(Icons.Outlined.ArrowUpward, contentDescription = null); Text("Naik") }
+                        TextButton(
+                            enabled = index < pages.lastIndex,
+                            onClick = {
+                                val next = pages[index + 1]
+                                pages[index + 1] = page
+                                pages[index] = next
+                                selectedPage = index + 1
+                            }
+                        ) { Icon(Icons.Outlined.ArrowDownward, contentDescription = null); Text("Turun") }
                     }
                 }
             }
@@ -254,10 +304,10 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
                 ) { pages.add(BuilderPage(uri = null, blank = true)) }
             }
 
+            SectionTitle("Page Setup")
             GlassCard {
-                SectionTitle("Pengaturan PDF")
                 LabeledDropdown(
-                    label = "Ukuran halaman",
+                    label = "Format halaman",
                     options = PaperSize.entries.filter { !it.isCustom },
                     selected = paper,
                     display = { it.displayName },
@@ -284,7 +334,7 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
                     onValueChange = { marginMm = it }
                 )
                 LabeledDropdown(
-                    label = "Resolusi gambar",
+                    label = "Kualitas / resolusi",
                     options = listOf(150, 200, 300),
                     selected = dpi,
                     display = { "$it DPI" },
@@ -344,7 +394,7 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
             }
 
             PrimaryButton(
-                "Simpan PDF",
+                "Ekspor PDF",
                 icon = Icons.Outlined.Save,
                 enabled = pages.isNotEmpty() && !busy,
                 loading = busy

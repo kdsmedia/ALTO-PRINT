@@ -3,8 +3,10 @@
 ## Build environment
 
 - JDK 21: `/usr/lib/jvm/java-21-openjdk-amd64`
-- Android SDK 34: `/opt/android-sdk`
-- Gradle 8.9: wrapper `./gradlew` (or `/opt/gradle-8.9/bin/gradle`)
+- Android SDK 34: `/opt/android-sdk` (`platforms;android-34`, `build-tools;34.0.0`)
+- Gradle 8.9: wrapper `./gradlew`
+- If missing: `sudo apt-get install -y openjdk-21-jdk-headless unzip`, then install
+  command-line tools and SDK packages into `/opt/android-sdk`.
 
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
@@ -16,6 +18,8 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 `app/build/outputs/bundle/release/app-release.aab`.
 
 ## Identity
+
+- Current release: `1.0.1` (versionCode 2), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -51,4 +55,7 @@ hardware behavior must be validated per `docs/HARDWARE_TEST_PLAN.md`.
 
 - Indonesian UI copy, English code identifiers.
 - Compose glass components live in `ui/components/Components.kt`.
+- UI style: dark navy glass, blue/cyan accents, rounded cards, compact uppercase
+  section labels, icon tiles, status pills. Keep Indonesian copy.
+- Screens must never show fake USB/scan/print results; disabled states are preferred.
 - Do not reintroduce copyrighted/GPL driver code.
