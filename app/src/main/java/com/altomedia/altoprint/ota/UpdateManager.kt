@@ -57,14 +57,16 @@ class UpdateManager(
         started = true
         scope.launch {
             restoreDownload()
+            var firstRun = true
             while (isActive) {
                 val current = settings.settings.first()
                 val now = System.currentTimeMillis()
-                val due = current.lastUpdateCheck <= 0L ||
+                val due = firstRun || current.lastUpdateCheck <= 0L ||
                     now - current.lastUpdateCheck >= UpdatePolicy.CHECK_INTERVAL_MS
                 if (current.autoCheckUpdates && due) {
                     checkInternal(manual = false)
                 }
+                firstRun = false
                 delay(UpdatePolicy.SCHEDULER_TICK_MS)
             }
         }
