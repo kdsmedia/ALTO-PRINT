@@ -1,7 +1,6 @@
 package com.altomedia.altoprint.ui.screens
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +74,6 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
     val state by container.usb.state.collectAsStateWithLifecycle()
-    val activeCount by container.printRepository.activeCount.collectAsStateWithLifecycle(initialValue = 0)
     val history by container.printRepository.history.collectAsStateWithLifecycle(initialValue = emptyList())
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val updateCheck by container.updateManager.checkState.collectAsStateWithLifecycle()
@@ -246,19 +244,6 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            SectionTitle("Quick Status Overview")
-            GlassCard(padding = 12) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusOverview("Koneksi", if (connected != null) "Online" else "Offline", Modifier.weight(1f))
-                    StatusOverview("Antrean", activeCount.toString(), Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusOverview("Riwayat", history.size.toString(), Modifier.weight(1f))
-                    StatusOverview("Mode", "USB OTG", Modifier.weight(1f))
-                }
-            }
-
             SectionTitle("Lainnya")
             GlassCard(padding = 4) {
                 NavigationRow(
@@ -291,22 +276,6 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
     }
 
 
-}
-
-@Composable
-private fun StatusOverview(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(value, style = MaterialTheme.typography.titleMedium)
-    }
 }
 
 private fun iconForKind(kind: String): ImageVector = when (kind) {

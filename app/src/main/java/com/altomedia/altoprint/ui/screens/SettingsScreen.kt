@@ -1,19 +1,21 @@
 package com.altomedia.altoprint.ui.screens
 
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContactSupport
@@ -25,10 +27,11 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +54,7 @@ import com.altomedia.altoprint.BuildConfig
 import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.data.settings.AppSettings
 import com.altomedia.altoprint.data.settings.ThemeMode
+import com.altomedia.altoprint.usb.UsbConnectionState
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.ConfirmDialog
 import com.altomedia.altoprint.ui.components.GlassCard
@@ -56,17 +62,18 @@ import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.NavigationRow
-import com.altomedia.altoprint.ui.components.PillTabs
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
+import com.altomedia.altoprint.ui.components.StatusDot
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.theme.AppBorder
+import com.altomedia.altoprint.ui.theme.ConnectedGreen
 import com.altomedia.altoprint.ui.util.openPlayStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
@@ -74,11 +81,14 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val usbState by container.usb.state.collectAsStateWithLifecycle()
+    val activeCount by container.printRepository.activeCount.collectAsStateWithLifecycle(initialValue = 0)
+    val history by container.printRepository.history.collectAsStateWithLifecycle(initialValue = emptyList())
+    val connected = usbState as? UsbConnectionState.Connected
     var showClearHistory by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableStateOf(0L) }
     var message by remember { mutableStateOf<String?>(null) }
-    var tab by remember { mutableStateOf(0) }
 
     fun computeCache() {
         cacheBytes = runCatching {
@@ -103,15 +113,49 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
     }
 
-    AppScaffold(title = "Pengaturan Aplikasi", onBack = onBack) {
+    AppScaffold(
+        title = "Pengaturan Aplikasi",
+        subtitle = "Preferensi, data, dan informasi",
+        onBack = onBack
+    ) {
         ScreenScroll {
-            PillTabs(
-                labels = listOf("Tema", "Data", "Tentang"),
-                selectedIndex = tab,
-                onSelect = { tab = it }
-            )
-            if (tab == 0) {
-            SectionTitle("Tema")
+            SectionTitle("Ringkasan status")
+            GlassCard(padding = 12) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CompactStatus(
+                        "Koneksi",
+                        if (connected != null) "Online" else "Offline",
+                        if (connected != null) ConnectedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.weight(1f)
+                    )
+                    StatusDivider()
+                    CompactStatus(
+                        "Antrean",
+                        activeCount.toString(),
+                        MaterialTheme.colorScheme.primary,
+                        Modifier.weight(1f)
+                    )
+                    StatusDivider()
+                    CompactStatus(
+                        "Riwayat",
+                        history.size.toString(),
+                        Color(0xFFF5C451),
+                        Modifier.weight(1f)
+                    )
+                    StatusDivider()
+                    CompactStatus(
+                        "Mode",
+                        "USB OTG",
+                        Color(0xFF8B9DFF),
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+
+            SectionTitle("Tampilan")
             GlassCard {
                 Text("Tema aplikasi", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
@@ -161,9 +205,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            }
-            if (tab == 1) {
-            SectionTitle("Penyimpanan")
+            SectionTitle("Penyimpanan & riwayat")
             GlassCard {
                 LabeledDropdown(
                     label = "Simpan riwayat",
@@ -183,7 +225,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     "Folder ekspor",
                     settings.defaultFolderUri?.let { uri ->
                         runCatching {
-                            DocumentFile.fromTreeUri(context, android.net.Uri.parse(uri))?.name
+                            DocumentFile.fromTreeUri(context, Uri.parse(uri))?.name
                         }.getOrNull()
                     } ?: "Belum dipilih (memakai folder aplikasi)"
                 )
@@ -192,12 +234,14 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     folderLauncher.launch(null)
                 }
                 if (settings.defaultFolderUri != null) {
+                    Spacer(Modifier.height(8.dp))
                     SecondaryButton("Hapus pilihan folder") {
                         scope.launch { container.settings.setDefaultFolder(null) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 KeyValueRow("Ukuran cache", formatBytes(cacheBytes))
+                Spacer(Modifier.height(8.dp))
                 SecondaryButton("Hapus cache", icon = Icons.Outlined.DeleteSweep) {
                     scope.launch {
                         val deleted = withContext(Dispatchers.IO) {
@@ -211,7 +255,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle("Riwayat & data")
+            SectionTitle("Pemeliharaan data")
             GlassCard {
                 SecondaryButton("Bersihkan riwayat cetak", icon = Icons.Outlined.History) {
                     showClearHistory = true
@@ -229,13 +273,15 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            }
-            if (tab == 2) {
+            SectionTitle("Tentang & dukungan")
             GlassCard(padding = 14) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Box(
                         Modifier
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                RoundedCornerShape(10.dp)
+                            )
                             .padding(10.dp)
                     ) {
                         Icon(
@@ -244,11 +290,10 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Spacer(Modifier.height(0.dp))
                     Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                        Text("Tentang ALTOPRINT", style = MaterialTheme.typography.titleMedium)
+                        Text("ALTOPRINT", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "v${BuildConfig.VERSION_NAME} · ALTOMEDIA INDONESIA",
+                            "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ALTOMEDIA INDONESIA",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -257,14 +302,23 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             }
 
             GlassCard(padding = 4) {
-                NavigationRow("Privacy Policy", "Data lokal, izin, penghapusan", Icons.Outlined.PrivacyTip) { onNavigate("privacy") }
-                NavigationRow("Lisensi", "Lisensi open source dan NOTICE", Icons.Outlined.Policy) { onNavigate("about") }
-                NavigationRow("Syarat & Ketentuan", "Batas tanggung jawab penggunaan", Icons.Outlined.Info) { onNavigate("disclaimer") }
-                NavigationRow("Versi", "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Outlined.Info) { onNavigate("ota") }
-                NavigationRow("Beri Rating", "Play Store", Icons.Outlined.Star) { openPlayStore(context) }
+                NavigationRow("Kebijakan Privasi", "Data lokal, izin, penghapusan", Icons.Outlined.PrivacyTip) {
+                    onNavigate("privacy")
+                }
+                NavigationRow("Lisensi & kredit", "Open source dan NOTICE", Icons.Outlined.Policy) {
+                    onNavigate("about")
+                }
+                NavigationRow("Syarat & ketentuan", "Batas tanggung jawab penggunaan", Icons.Outlined.Info) {
+                    onNavigate("disclaimer")
+                }
+                NavigationRow("Hubungi ALTOMEDIA", "Dukungan dan masukan", Icons.Outlined.ContactSupport) {
+                    onNavigate("contact")
+                }
+                NavigationRow("Beri rating", "Play Store", Icons.Outlined.Star) {
+                    openPlayStore(context)
+                }
             }
 
-            }
             if (message != null) {
                 InfoBanner(text = message!!, tone = Tone.INFO)
             }
@@ -280,7 +334,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
         }
@@ -316,4 +370,44 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             onDismiss = { showReset = false }
         )
     }
+}
+
+@Composable
+private fun CompactStatus(
+    label: String,
+    value: String,
+    dotColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            StatusDot(dotColor, 5)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun StatusDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(26.dp)
+            .background(AppBorder)
+    )
 }
