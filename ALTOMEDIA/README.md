@@ -52,6 +52,16 @@ cp app/build/outputs/apk/release/app-release.apk ALTOMEDIA/apk/AltoPrint-<versi>
 cp app/build/outputs/bundle/release/app-release.aab ALTOMEDIA/aab/AltoPrint-<versi>-release.aab
 ```
 
+## OTA
+
+- Manifest sumber: `ALTOMEDIA/version.json` (raw: `.../main/ALTOMEDIA/version.json`).
+- APK rilis: `ALTOMEDIA/apk/AltoPrint-<versi>-release.apk`.
+- Setiap rilis wajib menaikkan `version_code` dan memperbarui `sha256` serta
+  `size_bytes` di `version.json`.
+- Aplikasi mengunduh dengan DownloadManager, memeriksa SHA-256, lalu membandingkan
+  sertifikat APK dengan aplikasi terpasang sebelum membuka installer Android.
+- Jangan pernah memakai ulang `version_code` untuk isi APK yang berbeda.
+
 ## Sertifikat rilis
 
 - DN: `CN=ALTOMEDIA, OU=Developer, O=ALTOMEDIA, L=Karawang, ST=Jawa Barat, C=ID`
