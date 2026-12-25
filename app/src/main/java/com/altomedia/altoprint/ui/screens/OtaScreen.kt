@@ -311,7 +311,14 @@ fun OtaScreen(onBack: () -> Unit) {
                 }
             }
 
-            SecondaryButton("Nanti") { onBack() }
+            if (available?.info?.isMandatory != true) {
+                SecondaryButton("Nanti") { onBack() }
+            } else {
+                InfoBanner(
+                    text = "Pembaruan ini wajib dipasang sebelum ALTOPRINT dapat dipakai kembali.",
+                    tone = Tone.WARNING
+                )
+            }
         }
     }
 }

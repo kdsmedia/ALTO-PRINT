@@ -6,7 +6,7 @@
   "mandatory": false,
   "apk_file": "AltoPrint-1.0.2-release.apk",
   "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.2-release.apk",
-  "sha256": "349758712cdac3814c271a97543ea1387dfc6cb20fbd8dfae7cd8ce8f380ef37",
+  "sha256": "78f18a83a0bc82cfc1ff593244926b74734d98ab5bca9938ae03a5b22f1e2e88",
   "release_date": "2026-12-25",
   "title": "Pembaruan AltoPrint 1.0.2",
   "description": "Tampilan baru yang mengikuti referensi desain ALTOPRINT: dashboard, USB Device Discovery, photo editor, PDF preview, scanner, scan editor, PDF builder, file manager, QR/barcode, print queue, pengaturan, dan OTA.",
