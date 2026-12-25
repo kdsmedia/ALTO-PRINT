@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -44,7 +43,6 @@ import com.altomedia.altoprint.ui.components.ActionCard
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.IconTile
-import com.altomedia.altoprint.ui.components.NavigationRow
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.StatusDot
@@ -100,6 +98,9 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
             }
             IconButton(onClick = { onNavigate("files") }) {
                 Icon(Icons.Outlined.Search, contentDescription = "Cari berkas")
+            }
+            IconButton(onClick = { onNavigate("settings") }) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan")
             }
         }
     ) {
@@ -244,28 +245,6 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            SectionTitle("Lainnya")
-            GlassCard(padding = 4) {
-                NavigationRow(
-                    title = "Berkas Saya",
-                    subtitle = "Hasil scan, ekspor, dan PDF",
-                    icon = Icons.Outlined.FolderOpen,
-                    accent = Color(0xFFF5C451)
-                ) { onNavigate("files") }
-                NavigationRow(
-                    title = "QR & Barcode",
-                    subtitle = "Buat, simpan, lalu cetak kode",
-                    icon = Icons.Outlined.QrCode2,
-                    accent = AccentCyan
-                ) { onNavigate("codes") }
-                NavigationRow(
-                    title = "Pengaturan Aplikasi",
-                    subtitle = "Tema, data, dan informasi aplikasi",
-                    icon = Icons.Outlined.Settings,
-                    accent = Color(0xFF8B9DFF)
-                ) { onNavigate("settings") }
-            }
-
             Text(
                 "v${BuildConfig.VERSION_NAME} · ALTOMEDIA INDONESIA",
                 style = MaterialTheme.typography.labelMedium,

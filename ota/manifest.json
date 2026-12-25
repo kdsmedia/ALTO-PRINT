@@ -1,20 +1,20 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.5",
-  "version_code": 6,
+  "version_name": "1.0.6",
+  "version_code": 7,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.5-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.5-release.apk",
-  "sha256": "350db282fa049ffd2fdf015a6a9a2f836bc83adb5185255fc26c3c43d23f569d",
+  "apk_file": "AltoPrint-1.0.6-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.6-release.apk",
+  "sha256": "0790d3916e7827c3fca2c9516b5f55e1a38a0776ecabb35201d7946fd5e54092",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.5",
-  "description": "Pengaturan aplikasi kini satu halaman dengan ringkasan status yang ringkas, serta pengelompokan menu yang lebih praktis dan profesional.",
+  "title": "Pembaruan AltoPrint 1.0.6",
+  "description": "Dashboard kini lebih bersih: blok Lainnya dihapus dan tombol Pengaturan dipindahkan ke bilah atas dengan ikon gear.",
   "changelog": [
-    "Pengaturan aplikasi menjadi satu halaman tanpa tab.",
-    "Ringkasan status dipindahkan ke Pengaturan dalam satu baris ringkas.",
-    "Menu dikelompokkan ulang: Tampilan, Penyimpanan & riwayat, Pemeliharaan data, dan Tentang & dukungan.",
-    "Semua fungsi lama tetap tersedia: tema, folder ekspor, cache, riwayat, reset, pembaruan, legal, dan rating."
+    "Blok menu Lainnya dihapus dari Dashboard.",
+    "Tombol Pengaturan dipindahkan ke bilah atas dengan ikon gear.",
+    "Berkas tetap dapat dibuka dari ikon pencarian dan QR & Barcode dari menu cepat.",
+    "Tampilan Dashboard lebih ringkas dan fokus."
   ],
   "size_bytes": 12182319
 }
