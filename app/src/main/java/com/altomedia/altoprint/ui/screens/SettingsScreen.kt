@@ -59,6 +59,7 @@ import com.altomedia.altoprint.BuildConfig
 import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.data.settings.AppSettings
 import com.altomedia.altoprint.data.settings.ThemeMode
+import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.usb.UsbConnectionState
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.ConfirmDialog
@@ -78,6 +79,7 @@ import com.altomedia.altoprint.ui.theme.AppBorder
 import com.altomedia.altoprint.ui.theme.ConnectedGreen
 import com.altomedia.altoprint.ui.util.openPlayStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,6 +97,9 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     var showReset by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableStateOf(0L) }
     var message by remember { mutableStateOf<String?>(null) }
+    val checking by container.updateManager.checking.collectAsStateWithLifecycle()
+    var updateMessage by remember { mutableStateOf<String?>(null) }
+    var updateTone by remember { mutableStateOf(Tone.INFO) }
 
     fun computeCache() {
         cacheBytes = runCatching {
@@ -103,6 +108,22 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     }
 
     LaunchedEffect(Unit) { computeCache() }
+
+    LaunchedEffect(Unit) {
+        container.updateManager.manualCheckResults.collect { result ->
+            when (result) {
+                is UpdateCheck.UpToDate -> {
+                    updateTone = Tone.SUCCESS
+                    updateMessage = "Aplikasi sudah menggunakan versi terbaru (v${BuildConfig.VERSION_NAME})."
+                }
+                is UpdateCheck.Failed -> {
+                    updateTone = Tone.ERROR
+                    updateMessage = result.message
+                }
+                is UpdateCheck.Available -> updateMessage = null
+            }
+        }
+    }
 
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -290,9 +311,21 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             }
 
             GlassCard {
-                SecondaryButton("PERIKSA PEMBARUAN", icon = Icons.Outlined.Refresh) {
+                SecondaryButton(
+                    if (checking) "MEMERIKSA PEMBARUAN…" else "PERIKSA PEMBARUAN",
+                    icon = Icons.Outlined.Refresh,
+                    enabled = !checking
+                ) {
+                    updateMessage = null
                     container.updateManager.checkNow(manual = true)
-                    onNavigate("ota")
+                }
+                if (updateMessage != null) {
+                    Spacer(Modifier.height(8.dp))
+                    InfoBanner(
+                        title = if (updateTone == Tone.SUCCESS) "Aplikasi sudah terbaru" else "Pemeriksaan gagal",
+                        text = updateMessage!!,
+                        tone = updateTone
+                    )
                 }
             }
 

@@ -7,8 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -46,6 +49,12 @@ class UpdateManager(
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
+    private val _manualCheckTrigger = MutableStateFlow(0)
+    val manualCheckTrigger: StateFlow<Int> = _manualCheckTrigger.asStateFlow()
+
+    private val _manualCheckResults = MutableSharedFlow<UpdateCheck>(extraBufferCapacity = 1)
+    val manualCheckResults: SharedFlow<UpdateCheck> = _manualCheckResults.asSharedFlow()
+
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
@@ -73,7 +82,11 @@ class UpdateManager(
     }
 
     fun checkNow(manual: Boolean = true) {
-        scope.launch { checkInternal(manual) }
+        if (manual) _manualCheckTrigger.value += 1
+        scope.launch {
+            val result = checkInternal(manual)
+            if (manual) _manualCheckResults.tryEmit(result)
+        }
     }
 
     fun download(info: UpdateInfo) {
@@ -115,31 +128,30 @@ class UpdateManager(
 
     fun currentVersionName(): String = currentVersionName
 
-    private suspend fun checkInternal(manual: Boolean) {
-        checkMutex.withLock {
-            _checking.value = true
-            try {
-                val current = settings.settings.first()
-                val result = repository.check(current.manifestUrl, currentVersionCode)
-                _checkState.value = result
-                settings.markChecked(System.currentTimeMillis())
-                when (result) {
-                    is UpdateCheck.Available -> {
-                        maybeNotify(result.info.manifest)
-                    }
-                    is UpdateCheck.UpToDate -> {
-                        val downloadedVersion = prefs.getInt(KEY_VERSION, 0)
-                        if (downloadedVersion in 1..currentVersionCode) {
-                            clearDownload()
-                        }
-                    }
-                    is UpdateCheck.Failed -> if (!manual) {
-                        // Keep the failure visible on the dashboard/OTA screen; retry manually.
+    private suspend fun checkInternal(manual: Boolean): UpdateCheck = checkMutex.withLock {
+        _checking.value = true
+        try {
+            val current = settings.settings.first()
+            val result = repository.check(current.manifestUrl, currentVersionCode)
+            _checkState.value = result
+            settings.markChecked(System.currentTimeMillis())
+            when (result) {
+                is UpdateCheck.Available -> {
+                    maybeNotify(result.info.manifest)
+                }
+                is UpdateCheck.UpToDate -> {
+                    val downloadedVersion = prefs.getInt(KEY_VERSION, 0)
+                    if (downloadedVersion in 1..currentVersionCode) {
+                        clearDownload()
                     }
                 }
-            } finally {
-                _checking.value = false
+                is UpdateCheck.Failed -> if (!manual) {
+                    // Keep the failure visible on the dashboard/OTA screen; retry manually.
+                }
             }
+            result
+        } finally {
+            _checking.value = false
         }
     }
 

@@ -1,19 +1,21 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.8",
-  "version_code": 9,
+  "version_name": "1.0.9",
+  "version_code": 10,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.8-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.8-release.apk",
-  "sha256": "5e43c3deeef7151e8dab7d49e936b76042670a8c4a37ae7011f67f3eab26e172",
+  "apk_file": "AltoPrint-1.0.9-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.9-release.apk",
+  "sha256": "2fe8d36c2dc9b49da94128a46ab086b0b0513cc2b249973c7f821533a77bb66b",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.8",
-  "description": "Dashboard lebih ringkas tanpa blok aktivitas terbaru, dan halaman pembaruan kini tanpa tombol detail keamanan.",
+  "title": "Pembaruan AltoPrint 1.0.9",
+  "description": "Periksa pembaruan langsung dari Pengaturan: popup update muncul tanpa berpindah halaman, atau pesan jika aplikasi sudah terbaru.",
   "changelog": [
-    "Blok Recent Activity dihapus dari Dashboard; riwayat tetap tersedia di Pengaturan.",
-    "Tombol Detail & Keamanan di halaman pembaruan dihapus.",
-    "Halaman pembaruan lebih sederhana dan fokus pada tindakan utama."
+    "Tombol Periksa Pembaruan tidak lagi berpindah ke halaman OTA.",
+    "Popup update langsung muncul jika versi baru tersedia.",
+    "Pesan konfirmasi muncul jika aplikasi sudah menggunakan versi terbaru.",
+    "Pesan kesalahan ditampilkan langsung di kartu pembaruan jika pemeriksaan gagal.",
+    "Tombol menampilkan status sedang memeriksa dan dinonaktifkan sementara."
   ],
   "size_bytes": 12182319
 }

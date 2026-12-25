@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,7 +41,16 @@ fun UpdatePromptHost(onOpenOta: () -> Unit) {
     val checkState by container.updateManager.checkState.collectAsStateWithLifecycle()
     val info = (checkState as? UpdateCheck.Available)?.info ?: return
     val manifest = info.manifest
+    val manualCheckTrigger by container.updateManager.manualCheckTrigger.collectAsStateWithLifecycle()
     var dismissedVersion by rememberSaveable { mutableIntStateOf(0) }
+    var handledTrigger by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(manualCheckTrigger) {
+        if (manualCheckTrigger > handledTrigger) {
+            handledTrigger = manualCheckTrigger
+            dismissedVersion = 0
+        }
+    }
 
     if (dismissedVersion >= manifest.versionCode) return
 
