@@ -1,0 +1,11 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "changelog": "Rilis awal AltoPrint: cetak foto/dokumen/PDF via USB OTG, antrean & riwayat, QR/barcode, PDF Builder, editor gambar, manajemen berkas, diagnostik printer, dan pembaruan OTA terverifikasi.",
+  "apkUrl": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.0-release.apk",
+  "sizeBytes": 12116191,
+  "sha256": "7b56f34b2e05dd2da32dd3cae9e71d27cbe965e1e439e6e1dcce3cf5b81aafa7",
+  "minSupportedVersionCode": 1,
+  "mandatory": false,
+  "releasedAt": "2026-12-25"
+}
