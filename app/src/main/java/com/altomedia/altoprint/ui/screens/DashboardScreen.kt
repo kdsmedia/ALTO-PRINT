@@ -1,6 +1,5 @@
 package com.altomedia.altoprint.ui.screens
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +40,6 @@ import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.ScreenScroll
-import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.StatusDot
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
@@ -68,7 +65,6 @@ private data class DashboardAction(
 fun DashboardScreen(onNavigate: (String) -> Unit) {
     val container = rememberContainer()
     val state by container.usb.state.collectAsStateWithLifecycle()
-    val history by container.printRepository.history.collectAsStateWithLifecycle(initialValue = emptyList())
     val updateCheck by container.updateManager.checkState.collectAsStateWithLifecycle()
 
     val connected = state as? UsbConnectionState.Connected
@@ -175,56 +171,6 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle(
-                "Aktivitas terbaru",
-                trailing = "Lihat semua",
-                onTrailingClick = { onNavigate("history") }
-            )
-            GlassCard(padding = 0) {
-                val recent = history.take(3)
-                if (recent.isEmpty()) {
-                    Text(
-                        "Belum ada aktivitas cetak.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                } else {
-                    recent.forEachIndexed { index, item ->
-                        Row(
-                            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconTile(iconForKind(item.kind), AccentCyan, size = 28)
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    item.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    relativeTime(item.printedAt),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            StatusPill(
-                                if (item.status == "FAILED") "Gagal" else "Selesai",
-                                if (item.status == "FAILED") Tone.ERROR else Tone.SUCCESS
-                            )
-                        }
-                        if (index != recent.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(
-                                color = AppBorder,
-                                modifier = Modifier.padding(horizontal = 12.dp)
-                            )
-                        }
-                    }
-                }
-            }
             Text(
                 "v${BuildConfig.VERSION_NAME} · ALTOMEDIA INDONESIA",
                 style = MaterialTheme.typography.labelMedium,
@@ -236,17 +182,3 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
 
 
 }
-
-private fun iconForKind(kind: String): ImageVector = when (kind) {
-    "PHOTO" -> Icons.Outlined.PhotoLibrary
-    "PDF" -> Icons.Outlined.PictureAsPdf
-    "QR", "CODE", "BARCODE" -> Icons.Outlined.QrCode2
-    else -> Icons.Outlined.Description
-}
-
-private fun relativeTime(epochMillis: Long): String =
-    DateUtils.getRelativeTimeSpanString(
-        epochMillis,
-        System.currentTimeMillis(),
-        DateUtils.MINUTE_IN_MILLIS
-    ).toString()

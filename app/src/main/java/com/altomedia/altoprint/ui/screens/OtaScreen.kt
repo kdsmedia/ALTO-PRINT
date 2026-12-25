@@ -15,14 +15,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +45,6 @@ import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
-import com.altomedia.altoprint.ui.components.LabeledTextField
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SecondaryButton
@@ -68,14 +65,8 @@ fun OtaScreen(onBack: () -> Unit) {
     val checking by container.updateManager.checking.collectAsStateWithLifecycle()
     val downloadState by container.updateManager.downloadState.collectAsStateWithLifecycle()
 
-    var url by remember { mutableStateOf("") }
-    var advanced by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf<String?>(null) }
     var pendingPermission by remember { mutableStateOf<android.content.Intent?>(null) }
-
-    LaunchedEffect(settings.manifestUrl) {
-        if (url.isBlank()) url = settings.manifestUrl
-    }
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -89,7 +80,7 @@ fun OtaScreen(onBack: () -> Unit) {
     }
 
     fun startCheck() {
-        val target = url.trim()
+        val target = settings.manifestUrl.trim()
         if (!target.startsWith("https://")) {
             installMessage = "URL manifest harus diawali https://"
             return
@@ -286,29 +277,6 @@ fun OtaScreen(onBack: () -> Unit) {
             }
             if (installMessage != null) {
                 InfoBanner(text = installMessage!!, tone = Tone.INFO)
-            }
-
-            SecondaryButton(if (advanced) "Sembunyikan detail" else "Detail & keamanan") { advanced = !advanced }
-            if (advanced) {
-                GlassCard {
-                    SectionTitle("Keamanan OTA")
-                    Text(
-                        "Manifest dan APK wajib HTTPS. APK hanya diterima dari folder ALTOMEDIA repositori ini. " +
-                            "Ukuran dan SHA-256 diperiksa, lalu sertifikat APK dibandingkan dengan aplikasi terpasang.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    KeyValueRow("SHA-256", manifest?.sha256?.take(24)?.plus("…") ?: "-")
-                    LabeledTextField(
-                        label = "URL version.json (HTTPS)",
-                        value = url,
-                        onValueChange = { url = it },
-                        supporting = "Bawaan: ALTOMEDIA/version.json pada repositori ALTO-PRINT."
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    SecondaryButton("Simpan URL & Periksa") { startCheck() }
-                }
             }
 
             if (available?.info?.isMandatory != true) {

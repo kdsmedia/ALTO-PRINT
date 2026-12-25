@@ -10,7 +10,7 @@ dengan UI Compose navy 3D yang modern, ringkas, dan profesional.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.7 (versionCode 8) |
+| Versi | 1.0.8 (versionCode 9) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |

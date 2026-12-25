@@ -1,22 +1,19 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.7",
-  "version_code": 8,
+  "version_name": "1.0.8",
+  "version_code": 9,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.7-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.7-release.apk",
-  "sha256": "bcfaa1907fd01bfc39556964795142d749c3d5a4ede29eb69aaf26c47a54609c",
+  "apk_file": "AltoPrint-1.0.8-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.8-release.apk",
+  "sha256": "5e43c3deeef7151e8dab7d49e936b76042670a8c4a37ae7011f67f3eab26e172",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.7",
-  "description": "Tampilan baru yang lebih modern dan 3D: kartu berlapis, tombol tactile, ikon bercahaya, serta menu yang lebih ringkas dan mudah dijangkau.",
+  "title": "Pembaruan AltoPrint 1.0.8",
+  "description": "Dashboard lebih ringkas tanpa blok aktivitas terbaru, dan halaman pembaruan kini tanpa tombol detail keamanan.",
   "changelog": [
-    "UI modern 3D dengan kartu bergradasi, bayangan berlapis, dan aksen cahaya.",
-    "Tombol utama dan sekunder lebih tactile dengan elevasi dan bayangan.",
-    "Dashboard memakai menu 3 kolom yang lebih hemat ruang.",
-    "Kartu menu, baris navigasi, tab, dan pemilih tema dipadatkan tanpa mengurangi area sentuh.",
-    "Latar navy bergradasi dengan glow dan tekstur grid halus.",
-    "Dialog pembaruan dan seluruh kartu mengikuti gaya visual baru."
+    "Blok Recent Activity dihapus dari Dashboard; riwayat tetap tersedia di Pengaturan.",
+    "Tombol Detail & Keamanan di halaman pembaruan dihapus.",
+    "Halaman pembaruan lebih sederhana dan fokus pada tindakan utama."
   ],
   "size_bytes": 12182319
 }
