@@ -1,21 +1,22 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.12",
-  "version_code": 13,
+  "version_name": "1.0.13",
+  "version_code": 14,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.12-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.12-release.apk",
-  "sha256": "0f12d55675dd887960a3cc0ecacfaf2c55683ed1b4fee4615009f2456a2a1d8e",
+  "apk_file": "AltoPrint-1.0.13-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.13-release.apk",
+  "sha256": "fa0e160de18dc5d93a2c05a8ee2c8545bbc2d9351a90b378e96c235480856f98",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.12",
-  "description": "Popup pembaruan baru: progres unduhan, verifikasi, dan tombol pemasangan tampil langsung di popup modern tanpa berpindah halaman.",
+  "title": "Pembaruan AltoPrint 1.0.13",
+  "description": "Halaman Photo Print baru dengan canvas pratinjau besar, thumbnail foto, pengaturan cepat 2x2, dan tombol aksi yang lebih ringkas.",
   "changelog": [
-    "Proses unduhan pembaruan tampil langsung di popup.",
-    "Popup tidak lagi membuka halaman OTA saat unduhan dimulai.",
-    "Progress bar premium dengan persentase dan ukuran berkas.",
-    "Popup menampilkan status verifikasi, berhasil, atau gagal.",
-    "Tombol Pasang Pembaruan tersedia langsung setelah unduhan selesai."
+    "Canvas pratinjau foto diperbesar dengan bingkai 3D gelap.",
+    "Thumbnail foto: pilih pratinjau, tambah, ganti, atau hapus per foto.",
+    "Pengaturan cepat 2x2: crop, orientasi, salinan, dan margin.",
+    "Tombol Ganti, Tambah, dan Hapus dibuat ringkas dan sejajar.",
+    "Tombol Cetak dan Pengaturan lanjutan dipindahkan ke bottom bar.",
+    "Semua pengaturan cetak lanjutan tetap tersedia."
   ],
-  "size_bytes": 12182319
+  "size_bytes": 12215087
 }

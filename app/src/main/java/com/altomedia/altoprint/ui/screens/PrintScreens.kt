@@ -1,12 +1,14 @@
 package com.altomedia.altoprint.ui.screens
 
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,19 +20,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.CropFree
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.outlined.Straighten
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,9 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.outlined.Tune
@@ -60,15 +77,11 @@ import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
-import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.LabeledTextField
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
-import com.altomedia.altoprint.ui.components.SliderRow
-import com.altomedia.altoprint.ui.components.Stepper
-import com.altomedia.altoprint.ui.components.SelectRow
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.Tone
@@ -76,7 +89,6 @@ import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.theme.AccentCyan
 import com.altomedia.altoprint.ui.util.label
 import com.altomedia.altoprint.ui.print.PrintSettingsPanel
-import com.altomedia.altoprint.ui.print.ChoiceChips
 import com.altomedia.altoprint.ui.print.displayName
 import com.altomedia.altoprint.ui.print.mimeOf
 import com.altomedia.altoprint.ui.print.takePersistableRead
@@ -91,171 +103,619 @@ fun PhotoPrintScreen(onBack: () -> Unit, onPreview: () -> Unit) {
     var selected by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var settings by remember { mutableStateOf(PrintSettings()) }
     var advanced by remember { mutableStateOf(false) }
+    var previewIndex by remember { mutableStateOf(0) }
+    var replaceMode by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         uris.forEach { takePersistableRead(context, it) }
-        selected = (selected + uris).distinct()
+        if (uris.isNotEmpty()) {
+            if (replaceMode) {
+                val updated = selected.toMutableList()
+                if (updated.isEmpty()) {
+                    updated.addAll(uris)
+                } else {
+                    updated[previewIndex.coerceIn(updated.indices)] = uris.first()
+                }
+                selected = updated.distinct()
+                previewIndex = previewIndex.coerceIn(0, (selected.size - 1).coerceAtLeast(0))
+            } else {
+                val firstNew = uris.first()
+                selected = (selected + uris).distinct()
+                previewIndex = selected.indexOf(firstNew).coerceAtLeast(0)
+            }
+        }
+        replaceMode = false
+    }
+
+    LaunchedEffect(selected.size) {
+        previewIndex = when {
+            selected.isEmpty() -> 0
+            previewIndex > selected.lastIndex -> selected.lastIndex
+            else -> previewIndex
+        }
+    }
+
+    fun removeAt(index: Int) {
+        if (index !in selected.indices) return
+        val updated = selected.toMutableList().apply { removeAt(index) }
+        selected = updated
+        previewIndex = when {
+            updated.isEmpty() -> 0
+            index < previewIndex -> previewIndex - 1
+            previewIndex > updated.lastIndex -> updated.lastIndex
+            else -> previewIndex
+        }
+    }
+
+    fun printNow() {
+        if (selected.isEmpty()) return
+        val title = if (selected.size == 1) displayName(context, selected.first())
+        else "${selected.size} foto"
+        container.printDraft.set(
+            PrintDraft(
+                title = title,
+                kind = JobKind.PHOTO,
+                sourceUris = selected.map { it.toString() },
+                pageSelection = null,
+                pageCount = selected.size,
+                settings = settings
+            )
+        )
+        onPreview()
     }
 
     val blocking = settings.blockingErrors()
+    val canPrint = selected.isNotEmpty() && blocking.isEmpty()
 
-    AppScaffold(title = "Photo Selection Preview", onBack = onBack) {
-        ScreenScroll {
-            if (selected.isEmpty()) {
-                GlassCard {
-                    EmptyState(
-                        icon = Icons.Outlined.UploadFile,
-                        title = "Belum ada foto",
-                        message = "Pilih satu atau beberapa foto. Format JPEG dan PNG didukung.",
-                        actionLabel = "Pilih foto",
-                        onAction = { launcher.launch(arrayOf("image/*")) }
+    AppScaffold(
+        title = "Photo Print",
+        subtitle = "Pratinjau besar, atur cepat, cetak rapi",
+        onBack = onBack,
+        actions = {
+            StatusPill(
+                "${selected.size} foto",
+                if (selected.isEmpty()) Tone.NEUTRAL else Tone.INFO
+            )
+        }
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 2.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PhotoStudioCard(
+                    selected = selected,
+                    previewIndex = previewIndex,
+                    scaling = settings.scaling,
+                    onSelectPreview = { previewIndex = it },
+                    onAdd = {
+                        replaceMode = false
+                        launcher.launch(arrayOf("image/*"))
+                    },
+                    onReplace = {
+                        replaceMode = true
+                        launcher.launch(arrayOf("image/*"))
+                    },
+                    onRemove = ::removeAt
+                )
+                PhotoQuickSettingsCard(settings = settings, onChange = { settings = it })
+                if (blocking.isNotEmpty()) {
+                    InfoBanner(
+                        text = blocking.joinToString("\n"),
+                        title = "Pengaturan belum valid",
+                        tone = Tone.ERROR
                     )
                 }
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(275.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF101216)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(
-                        model = selected.first(),
-                        contentDescription = "Pratinjau foto",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(275.dp)
-                    )
-                    Row(
-                        Modifier.align(Alignment.TopEnd).padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        StatusPill("1 / ${selected.size}", Tone.INFO)
-                        StatusPill(settings.scaling.label(), Tone.NEUTRAL)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton("Ganti", modifier = Modifier.weight(1f)) {
-                        launcher.launch(arrayOf("image/*"))
-                    }
-                    SecondaryButton("Tambah", modifier = Modifier.weight(1f)) {
-                        launcher.launch(arrayOf("image/*"))
+                if (advanced) {
+                    GlassCard {
+                        SectionTitle("Pengaturan lanjutan")
+                        Spacer(Modifier.height(8.dp))
+                        PrintSettingsPanel(settings = settings, onChange = { settings = it })
                     }
                 }
             }
+            PhotoBottomBar(
+                enabled = canPrint,
+                advanced = advanced,
+                onPrint = { printNow() },
+                onToggleAdvanced = { advanced = !advanced }
+            )
+        }
+    }
+}
 
-            GlassCard(padding = 14) {
-                SelectRow(
-                    label = "Crop",
-                    value = settings.scaling.label(),
-                    options = ScalingMode.entries.map { it.label() },
-                    onSelect = { label ->
-                        ScalingMode.entries.firstOrNull { it.label() == label }?.let {
-                            settings = settings.copy(scaling = it)
-                        }
-                    }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
-                Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Orientation",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+@Composable
+private fun PhotoStudioCard(
+    selected: List<Uri>,
+    previewIndex: Int,
+    scaling: ScalingMode,
+    onSelectPreview: (Int) -> Unit,
+    onAdd: () -> Unit,
+    onReplace: () -> Unit,
+    onRemove: (Int) -> Unit
+) {
+    val current = selected.getOrNull(previewIndex)
+    GlassCard(padding = 10) {
+        val shape = RoundedCornerShape(18.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(380.dp),
+            shape = shape,
+            color = Color(0xFF0B1220),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+            shadowElevation = 12.dp
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF0B1220), Color(0xFF14213D))
+                        )
                     )
-                    ChoiceChips(
-                        label = "",
-                        options = listOf(0, 1),
-                        selected = if (settings.orientation == Orientation.PORTRAIT) 0 else 1,
-                        display = { if (it == 0) "Portrait" else "Landscape" },
-                        onSelect = { index ->
-                            settings = settings.copy(
-                                orientation = if (index == 0) Orientation.PORTRAIT else Orientation.LANDSCAPE
+            ) {
+                if (current != null) {
+                    AsyncImage(
+                        model = current,
+                        contentDescription = "Pratinjau foto",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
+                    )
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(84.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f))
+                                )
                             )
-                        }
                     )
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
-                Stepper(
-                    label = "Copies",
-                    value = settings.copies,
-                    range = 1..99,
-                    onValueChange = { settings = settings.copy(copies = it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
-                SliderRow(
-                    label = "Margin",
-                    value = settings.marginMm,
-                    range = 0f..20f,
-                    steps = 19,
-                    valueText = "${settings.marginMm.roundToInt()} mm",
-                    onValueChange = { settings = settings.copy(marginMm = (it * 2).roundToInt() / 2f) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
-                Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Layout",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("1x1", "2x2", "4x4", "9x9").forEachIndexed { index, label ->
-                            val enabled = index == 0
-                            Box(
-                                Modifier
-                                    .size(30.dp)
-                                    .background(
-                                        if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(6.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
+                    Row(
+                        Modifier.align(Alignment.TopEnd).padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        StatusPill("${previewIndex + 1} / ${selected.size}", Tone.INFO)
+                        StatusPill(scaling.label(), Tone.NEUTRAL)
+                    }
+                    Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                        Text(
+                            "Foto ${previewIndex + 1} dari ${selected.size}",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "Ketuk thumbnail untuk berganti pratinjau",
+                            color = Color.White.copy(alpha = 0.64f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier.fillMaxSize().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        IconTile(Icons.Outlined.PhotoLibrary, AccentCyan, size = 72, solid = true)
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Canvas Foto",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Pilih satu atau beberapa foto. JPEG dan PNG didukung.",
+                            color = Color.White.copy(alpha = 0.64f),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        Surface(
+                            onClick = onAdd,
+                            shape = RoundedCornerShape(12.dp),
+                            color = AccentCyan,
+                            contentColor = Color(0xFF07142E),
+                            shadowElevation = 8.dp
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(6.dp))
                                 Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (enabled) Color.White
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                    "Pilih Foto",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
                     }
                 }
             }
+        }
 
-            if (blocking.isNotEmpty()) {
-                InfoBanner(text = blocking.joinToString("\n"), title = "Pengaturan belum valid", tone = Tone.ERROR)
+        if (selected.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(selected, key = { _, uri -> uri.toString() }) { index, uri ->
+                    Box(Modifier.size(62.dp)) {
+                        val selectedBorder = MaterialTheme.colorScheme.primary
+                        Surface(
+                            onClick = { onSelectPreview(index) },
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(
+                                if (index == previewIndex) 2.dp else 1.dp,
+                                if (index == previewIndex) selectedBorder else MaterialTheme.colorScheme.outline
+                            ),
+                            shadowElevation = if (index == previewIndex) 5.dp else 1.dp
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Foto ${index + 1}",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (index == previewIndex) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .background(selectedBorder.copy(alpha = 0.12f))
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { onRemove(index) },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp),
+                            shape = CircleShape,
+                            color = Color(0xFF0B1220).copy(alpha = 0.82f),
+                            contentColor = Color.White,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                            shadowElevation = 2.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription = "Hapus foto",
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    Surface(
+                        onClick = onAdd,
+                        modifier = Modifier.size(62.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.Add,
+                                contentDescription = "Tambah foto",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
             }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StudioAction("Ganti", Icons.Outlined.SwapHoriz, Modifier.weight(1f), onClick = onReplace)
+                StudioAction("Tambah", Icons.Outlined.Add, Modifier.weight(1f), onClick = onAdd)
+                StudioAction(
+                    "Hapus",
+                    Icons.Outlined.DeleteOutline,
+                    Modifier.weight(1f),
+                    danger = true,
+                    onClick = { onRemove(previewIndex) }
+                )
+            }
+        }
+    }
+}
 
-            PrimaryButton(
-                "CETAK (PRINT)",
-                icon = Icons.Outlined.Print,
-                enabled = selected.isNotEmpty() && blocking.isEmpty()
+@Composable
+private fun StudioAction(
+    text: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    danger: Boolean = false,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(11.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(38.dp),
+        shape = shape,
+        color = if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
+        contentColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            1.dp,
+            if (danger) MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+            else MaterialTheme.colorScheme.outline
+        ),
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.size(4.dp))
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhotoQuickSettingsCard(settings: PrintSettings, onChange: (PrintSettings) -> Unit) {
+    GlassCard(padding = 12) {
+        SectionTitle("Pengaturan cetak", trailing = "Layout 1x1")
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickSettingTile("Crop", Icons.Outlined.CropFree, Modifier.weight(1f)) {
+                CropValue(settings.scaling) { onChange(settings.copy(scaling = it)) }
+            }
+            QuickSettingTile("Orientasi", Icons.AutoMirrored.Outlined.RotateRight, Modifier.weight(1f)) {
+                OrientationToggle(settings.orientation) { onChange(settings.copy(orientation = it)) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickSettingTile(
+                "Salinan",
+                Icons.Outlined.ContentCopy,
+                Modifier.weight(1f),
+                value = "${settings.copies}x"
             ) {
-                if (selected.isNotEmpty()) {
-                    val title = if (selected.size == 1) displayName(context, selected.first())
-                    else "${selected.size} foto"
-                    container.printDraft.set(
-                        PrintDraft(
-                            title = title,
-                            kind = JobKind.PHOTO,
-                            sourceUris = selected.map { it.toString() },
-                            pageSelection = null,
-                            pageCount = selected.size,
-                            settings = settings
-                        )
+                CompactStepper(settings.copies, 1..99) {
+                    onChange(settings.copy(copies = it))
+                }
+            }
+            QuickSettingTile(
+                "Margin",
+                Icons.Outlined.Straighten,
+                Modifier.weight(1f),
+                value = "${settings.marginMm.roundToInt()} mm"
+            ) {
+                Slider(
+                    value = settings.marginMm,
+                    onValueChange = {
+                        onChange(settings.copy(marginMm = (it * 2).roundToInt() / 2f))
+                    },
+                    valueRange = 0f..20f,
+                    steps = 19,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickSettingTile(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier.height(96.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 2.dp
+    ) {
+        Column(Modifier.fillMaxSize().padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.size(4.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1
+                )
+                if (value != null) {
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
-                    onPreview()
                 }
             }
-            SecondaryButton("Pengaturan lanjutan", icon = Icons.Outlined.Tune) { advanced = !advanced }
-            if (advanced) {
-                GlassCard {
-                    PrintSettingsPanel(settings = settings, onChange = { settings = it })
-                }
+            Spacer(Modifier.height(6.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun CropValue(scaling: ScalingMode, onChange: (ScalingMode) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                .clickable { expanded = true }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                scaling.label(),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f),
+                maxLines = 1
+            )
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            ScalingMode.entries.forEach { mode ->
+                DropdownMenuItem(
+                    text = { Text(mode.label()) },
+                    onClick = {
+                        onChange(mode)
+                        expanded = false
+                    }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun OrientationToggle(orientation: Orientation, onChange: (Orientation) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(32.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        OrientationSegment(
+            "Portrait",
+            orientation == Orientation.PORTRAIT,
+            Modifier.weight(1f)
+        ) { onChange(Orientation.PORTRAIT) }
+        OrientationSegment(
+            "Landscape",
+            orientation == Orientation.LANDSCAPE,
+            Modifier.weight(1f)
+        ) { onChange(Orientation.LANDSCAPE) }
+    }
+}
+
+@Composable
+private fun OrientationSegment(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxSize(),
+        shape = RoundedCornerShape(9.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        ),
+        shadowElevation = if (selected) 3.dp else 0.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactStepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", enabled = value > range.first) { onChange(value - 1) }
+        Text(
+            value.toString(),
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+        StepButton("+", enabled = value < range.last) { onChange(value + 1) }
+    }
+}
+
+@Composable
+private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(30.dp),
+        shape = RoundedCornerShape(9.dp),
+        color = if (enabled) MaterialTheme.colorScheme.surfaceVariant
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun PhotoBottomBar(
+    enabled: Boolean,
+    advanced: Boolean,
+    onPrint: () -> Unit,
+    onToggleAdvanced: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 2.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PrimaryButton(
+                "Cetak Sekarang",
+                modifier = Modifier.weight(1.55f),
+                icon = Icons.Outlined.Print,
+                enabled = enabled
+            ) { onPrint() }
+            SecondaryButton(
+                if (advanced) "Tutup" else "Lanjutan",
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Tune
+            ) { onToggleAdvanced() }
         }
     }
 }

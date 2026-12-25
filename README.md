@@ -10,7 +10,7 @@ dengan UI Compose 3D yang modern, terang, dan profesional.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.12 (versionCode 13) |
+| Versi | 1.0.13 (versionCode 14) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |
@@ -21,7 +21,8 @@ Lihat `ALTOMEDIA/README.md` untuk peringatan keamanan.
 
 ## Fitur
 
-- Cetak foto (banyak foto sekaligus, satu foto per halaman)
+- Cetak foto (banyak foto sekaligus, canvas pratinjau besar, thumbnail,
+  pengaturan cepat ringkas, satu foto per halaman)
 - Cetak dokumen PDF, teks, dan gambar
 - Pemilihan halaman PDF (`all`, `1-3`, `1,4,6`, `3-`, `-4`)
 - Pratinjau halaman sebelum mencetak

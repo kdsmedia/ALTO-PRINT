@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.12` (versionCode 13), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.13` (versionCode 14), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -33,6 +33,9 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 - The Dashboard follows the ALTOMEDIA reference: light theme by default, modern
   3D cards, a printer status card, six 3-column actions, and a tips card.
+- Photo Print uses a large dark preview canvas, a thumbnail strip with per-photo
+  removal, a 2x2 quick-settings grid, and a compact bottom print bar. Advanced
+  print settings remain available behind the bottom-bar toggle.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,
