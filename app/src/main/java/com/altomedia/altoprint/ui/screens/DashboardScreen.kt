@@ -23,13 +23,19 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,7 +45,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.BuildConfig
+import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.core.util.formatDateTime
+import com.altomedia.altoprint.data.settings.AppSettings
+import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
@@ -57,7 +66,9 @@ import com.altomedia.altoprint.ui.util.statusLabel
 import com.altomedia.altoprint.ui.util.statusTone
 import com.altomedia.altoprint.ui.util.tone
 import com.altomedia.altoprint.usb.UsbConnectionState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class DashboardAction(
     val title: String,
@@ -76,7 +87,18 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
     val activeCount by container.printRepository.activeCount.collectAsStateWithLifecycle(initialValue = 0)
     val jobs by container.printRepository.activeJobs.collectAsStateWithLifecycle(initialValue = emptyList())
     val history by container.printRepository.history.collectAsStateWithLifecycle(initialValue = emptyList())
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    var updateCheck by remember { mutableStateOf<UpdateCheck?>(null) }
     val scheme = MaterialTheme.colorScheme
+
+    LaunchedEffect(settings.autoCheckUpdates, settings.manifestUrl) {
+        if (settings.autoCheckUpdates) {
+            updateCheck = withContext(Dispatchers.IO) {
+                container.updateRepository.check(settings.manifestUrl, BuildConfig.VERSION_CODE)
+            }
+            container.settings.markChecked(System.currentTimeMillis())
+        }
+    }
 
     val actions = listOf(
         DashboardAction("Cetak Foto", "Pilih banyak foto", Icons.Outlined.PhotoLibrary, "photo", scheme.primary),
@@ -128,7 +150,17 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(16.dp))
                 when (val current = state) {
                     is UsbConnectionState.Connected -> {
-                        SecondaryButton("Kelola perangkat", icon = Icons.Outlined.Usb) { onNavigate("usb") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SecondaryButton(
+                                "Perangkat USB",
+                                modifier = Modifier.weight(1f),
+                                icon = Icons.Outlined.Usb
+                            ) { onNavigate("usb") }
+                            SecondaryButton(
+                                "Detail status",
+                                modifier = Modifier.weight(1f)
+                            ) { onNavigate("status") }
+                        }
                     }
                     is UsbConnectionState.PermissionRequired -> {
                         PrimaryButton("Izinkan akses USB", icon = Icons.Outlined.Usb) {
@@ -159,6 +191,25 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant
                     )
+                }
+                TextButton(onClick = { onNavigate("status") }) {
+                    Text("Lihat detail status printer")
+                }
+            }
+
+            (updateCheck as? UpdateCheck.Available)?.let { available ->
+                GlassCard(onClick = { onNavigate("ota") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Pembaruan tersedia", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Versi ${available.info.manifest.versionName} siap diunduh",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                        }
+                        StatusPill(if (available.info.isMandatory) "Wajib" else "Baru", Tone.INFO)
+                    }
                 }
             }
 
@@ -253,6 +304,46 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
                 tone = Tone.WARNING
             )
         }
+    }
+
+    val pendingUpdate = updateCheck as? UpdateCheck.Available
+    if (pendingUpdate != null && settings.lastSeenVersionCode != pendingUpdate.info.manifest.versionCode) {
+        val manifest = pendingUpdate.info.manifest
+        val acknowledge = {
+            scope.launch { container.settings.setLastSeenVersion(manifest.versionCode) }
+        }
+        AlertDialog(
+            onDismissRequest = { acknowledge() },
+            title = { Text("Pembaruan ${manifest.versionName} tersedia") },
+            text = {
+                Column {
+                    Text(manifest.changelog.ifBlank { "Perbaikan dan peningkatan." })
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Ukuran unduhan: ${formatBytes(manifest.sizeBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (pendingUpdate.info.isMandatory) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Pembaruan ini wajib agar aplikasi tetap kompatibel.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    acknowledge()
+                    onNavigate("ota")
+                }) { Text("Perbarui sekarang") }
+            },
+            dismissButton = {
+                TextButton(onClick = { acknowledge() }) { Text("Nanti") }
+            }
+        )
     }
 }
 

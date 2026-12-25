@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.altomedia.altoprint.data.db.PrintPresetEntity
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
@@ -46,6 +48,8 @@ fun PrintSettingsScreen(onBack: () -> Unit) {
     val presets by container.printRepository.presets.collectAsStateWithLifecycle(initialValue = emptyList())
     var showSaveDialog by remember { mutableStateOf(false) }
     var presetName by remember { mutableStateOf("") }
+    var renaming by remember { mutableStateOf<PrintPresetEntity?>(null) }
+    var renameName by remember { mutableStateOf("") }
 
     val d = draft
     if (d == null) {
@@ -98,6 +102,12 @@ fun PrintSettingsScreen(onBack: () -> Unit) {
                                 val applied = container.printRepository.decodeSettings(preset.settingsJson)
                                 container.printDraft.update { it?.copy(settings = applied) }
                             }) { Text("Terapkan") }
+                            IconButton(onClick = {
+                                renaming = preset
+                                renameName = preset.name
+                            }) {
+                                Icon(Icons.Outlined.Edit, contentDescription = "Ubah nama preset")
+                            }
                             IconButton(onClick = { scope.launch { container.printRepository.deletePreset(preset) } }) {
                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus preset")
                             }
@@ -114,6 +124,37 @@ fun PrintSettingsScreen(onBack: () -> Unit) {
             PrimaryButton("Selesai", onClick = onBack)
             Spacer(Modifier.height(6.dp))
         }
+    }
+
+    renaming?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Ubah nama preset") },
+            text = {
+                LabeledTextField(
+                    label = "Nama preset",
+                    value = renameName,
+                    onValueChange = { renameName = it }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = renameName.isNotBlank(),
+                    onClick = {
+                        val name = renameName.trim()
+                        if (name.isNotEmpty()) {
+                            scope.launch {
+                                container.printRepository.renamePreset(preset.id, name)
+                                renaming = null
+                            }
+                        }
+                    }
+                ) { Text("Simpan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { renaming = null }) { Text("Batal") }
+            }
+        )
     }
 
     if (showSaveDialog) {

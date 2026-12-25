@@ -89,6 +89,13 @@ fun AboutScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             )
         }
 
+        InfoBanner(
+            title = "Aplikasi pihak ketiga",
+            text = "AltoPrint dibuat oleh ALTOMEDIA INDONESIA. Aplikasi ini bukan aplikasi resmi " +
+                "Epson dan tidak disponsori atau didukung oleh Seiko Epson Corporation.",
+            tone = Tone.NEUTRAL
+        )
+
         GlassCard {
             SectionTitle("Versi build aplikasi")
             KeyValueRow("Versi", BuildConfig.VERSION_NAME)
@@ -98,6 +105,7 @@ fun AboutScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             KeyValueRow("Target Android", "8.0+ (API 26)")
             KeyValueRow("Pengembang", "ALTOMEDIA INDONESIA")
             KeyValueRow("Lokasi", "Karawang, Jawa Barat, Indonesia")
+            KeyValueRow("Kompatibilitas", "Android 8.0+ dengan USB OTG; Epson L3210 (cetak belum terverifikasi fisik)")
         }
 
         GlassCard {
@@ -126,6 +134,22 @@ fun AboutScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
 
         GlassCard {
+            SectionTitle("Lisensi pihak ketiga")
+            Text(
+                "AndroidX, Jetpack Compose, Kotlin, Coroutines, Serialization, Room, DataStore, " +
+                    "dan Coil: Apache License 2.0. ZXing Core: Apache License 2.0. " +
+                    "Detail lengkap ada di berkas NOTICE pada repositori.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "© 2026 ALTOMEDIA INDONESIA. All Rights Reserved.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        GlassCard {
             SecondaryButton("Beri rating di Play Store", icon = Icons.Outlined.Star) {
                 openPlayStore(context)
             }
@@ -148,6 +172,11 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
         )
         GlassCard {
             PolicySection(
+                "Akun",
+                "AltoPrint tidak memiliki akun, login, atau profil pengguna. Tidak ada data akun yang " +
+                    "dikumpulkan karena memang tidak ada akun."
+            )
+            PolicySection(
                 "Data yang diproses",
                 "Berkas yang Anda pilih (foto, PDF, teks) dibuka secara lokal untuk dicetak, dipratinjau, " +
                     "atau diedit. Aplikasi tidak menyalin isi dokumen ke server mana pun."
@@ -168,6 +197,17 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
                 "Akses USB digunakan untuk berkomunikasi dengan printer. Akses berkas menggunakan pemilih " +
                     "berkas sistem (Storage Access Framework). Izin pemasangan aplikasi hanya diminta saat " +
                     "Anda memasang pembaruan APK secara manual."
+            )
+            PolicySection(
+                "Library pihak ketiga",
+                "Aplikasi memakai AndroidX, Jetpack Compose, Kotlin, Room, DataStore, Coil, dan ZXing " +
+                    "(semuanya Apache License 2.0). Library ini berjalan lokal dan tidak mengirim data."
+            )
+            PolicySection(
+                "Menghapus data",
+                "Hapus berkas melalui menu Berkas, hapus entri melalui Riwayat, bersihkan cache dan " +
+                    "riwayat melalui Pengaturan, atau hapus data aplikasi dari pengaturan Android. " +
+                    "Reset pengaturan tidak menghapus dokumen pengguna."
             )
             PolicySection(
                 "Berbagi data",
@@ -205,6 +245,11 @@ fun DisclaimerScreen(onBack: () -> Unit) {
                 "Tanpa garansi",
                 "Perangkat lunak disediakan \"apa adanya\" tanpa jaminan apa pun, baik tersurat maupun " +
                     "tersirat, termasuk kelayakan untuk tujuan tertentu."
+            )
+            PolicySection(
+                "Kompatibilitas",
+                "Kompatibilitas bergantung pada model printer, firmware, versi Android, kabel/hub USB, " +
+                    "dan kondisi perangkat. Perubahan firmware dapat mengubah perilaku protokol."
             )
             PolicySection(
                 "Hasil cetak",

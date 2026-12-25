@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.BuildConfig
 import com.altomedia.altoprint.core.util.formatBytes
+import com.altomedia.altoprint.core.util.formatDateTime
 import com.altomedia.altoprint.data.settings.AppSettings
 import com.altomedia.altoprint.ota.DownloadResult
 import com.altomedia.altoprint.ota.InstallResult
@@ -87,6 +88,7 @@ fun OtaScreen(onBack: () -> Unit) {
                     container.updateRepository.check(url.trim(), BuildConfig.VERSION_CODE)
                 }
             }
+            container.settings.markChecked(System.currentTimeMillis())
             checking = false
         }
     }
@@ -121,6 +123,11 @@ fun OtaScreen(onBack: () -> Unit) {
                 KeyValueRow("Versi", BuildConfig.VERSION_NAME)
                 KeyValueRow("Version code", BuildConfig.VERSION_CODE.toString())
                 KeyValueRow("Build type", BuildConfig.BUILD_TYPE)
+                KeyValueRow(
+                    "Pemeriksaan terakhir",
+                    if (settings.lastUpdateCheck == 0L) "Belum pernah"
+                    else formatDateTime(settings.lastUpdateCheck)
+                )
             }
 
             LabeledTextField(
