@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.3` (versionCode 4), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.4` (versionCode 5), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,

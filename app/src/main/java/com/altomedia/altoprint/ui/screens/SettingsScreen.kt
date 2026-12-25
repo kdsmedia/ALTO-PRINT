@@ -28,7 +28,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +60,6 @@ import com.altomedia.altoprint.ui.components.PillTabs
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
-import com.altomedia.altoprint.ui.components.SwitchRow
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.util.openPlayStore
@@ -223,16 +222,9 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle("Pembaruan")
             GlassCard {
-                SwitchRow(
-                    title = "Periksa pembaruan otomatis",
-                    subtitle = "Hanya memeriksa manifest HTTPS saat aplikasi dibuka.",
-                    checked = settings.autoCheckUpdates,
-                    onCheckedChange = { scope.launch { container.settings.setAutoCheck(it) } }
-                )
-                KeyValueRow("Manifest", settings.manifestUrl)
-                SecondaryButton("Buka pembaruan aplikasi", icon = Icons.Outlined.SystemUpdate) {
+                SecondaryButton("PERIKSA PEMBARUAN", icon = Icons.Outlined.Refresh) {
+                    container.updateManager.checkNow(manual = true)
                     onNavigate("ota")
                 }
             }

@@ -22,12 +22,10 @@ import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.BuildConfig
-import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.data.settings.AppSettings
 import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.ui.components.ActionCard
@@ -293,50 +290,7 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
         }
     }
 
-    val pendingUpdate = updateCheck as? UpdateCheck.Available
-    if (pendingUpdate != null && settings.lastSeenVersionCode != pendingUpdate.info.manifest.versionCode) {
-        val manifest = pendingUpdate.info.manifest
-        val acknowledge = {
-            scope.launch { container.settings.setLastSeenVersion(manifest.versionCode) }
-        }
-        AlertDialog(
-            onDismissRequest = { acknowledge() },
-            title = { Text("Pembaruan ${manifest.versionName} tersedia") },
-            text = {
-                Column {
-                    Text(
-                        manifest.changelog.take(4).joinToString("\n") { "• $it" }
-                            .ifBlank { manifest.description.ifBlank { "Perbaikan dan peningkatan." } }
-                    )
-                    if (manifest.sizeBytes > 0) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "Ukuran unduhan: ${formatBytes(manifest.sizeBytes)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (pendingUpdate.info.isMandatory) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Pembaruan ini wajib agar aplikasi tetap kompatibel.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    acknowledge()
-                    onNavigate("ota")
-                }) { Text("Perbarui sekarang") }
-            },
-            dismissButton = {
-                TextButton(onClick = { acknowledge() }) { Text("Nanti") }
-            }
-        )
-    }
+
 }
 
 @Composable

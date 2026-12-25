@@ -10,7 +10,7 @@ dengan UI Compose gelap navy yang mengikuti referensi desain ALTOPRINT.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.3 (versionCode 4) |
+| Versi | 1.0.4 (versionCode 5) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |

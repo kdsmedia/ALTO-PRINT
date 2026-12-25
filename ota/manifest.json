@@ -1,20 +1,19 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.3",
-  "version_code": 4,
+  "version_name": "1.0.4",
+  "version_code": 5,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.3-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.3-release.apk",
-  "sha256": "cf7a736adfdaf382a3bb23801cb367d0906019707b596000f4adb2fc0ca29402",
+  "apk_file": "AltoPrint-1.0.4-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.4-release.apk",
+  "sha256": "9bc4598b14f9504656934fb6950639d9fd81bc394d1ff62eb93788e3e5c199bf",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.3",
-  "description": "Memperbaiki OTA agar popup pembaruan muncul otomatis saat aplikasi dibuka, bukan hanya notifikasi atau halaman Settings.",
+  "title": "Pembaruan AltoPrint 1.0.4",
+  "description": "Menyederhanakan blok Pembaruan di Pengaturan menjadi satu tombol PERIKSA PEMBARUAN tanpa teks atau URL tambahan.",
   "changelog": [
-    "Popup pembaruan otomatis muncul di seluruh layar aplikasi ketika versi baru tersedia.",
-    "Pemeriksaan OTA dijalankan setiap aplikasi dibuka jika pemeriksaan otomatis aktif.",
-    "Tombol Perbarui Sekarang langsung memulai unduhan dan membuka halaman OTA.",
-    "Update wajib tidak dapat ditutup dengan tombol Nanti atau tombol kembali."
+    "Blok Pembaruan kini hanya menampilkan tombol PERIKSA PEMBARUAN.",
+    "Tidak ada judul, keterangan, atau URL manifest di blok tersebut.",
+    "Tombol langsung memulai pemeriksaan dan membuka halaman OTA."
   ],
-  "size_bytes": 12182319
+  "size_bytes": 12182315
 }
