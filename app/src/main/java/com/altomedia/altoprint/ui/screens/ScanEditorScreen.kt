@@ -5,21 +5,27 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -28,6 +34,7 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -42,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -156,7 +164,26 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
         }.getOrNull()
     }
 
-    AppScaffold(title = "Scan Editor", subtitle = uri?.let { displayName(context, it) } ?: "Pilih gambar", onBack = onBack) {
+    AppScaffold(
+        title = "Scan Editor",
+        onBack = onBack,
+        actions = {
+            IconButton(
+                enabled = edited != null,
+                onClick = {
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { saveCopy() }
+                        if (file != null) {
+                            savedFile = file
+                            message = "Tersimpan: ${file.name} (${file.parentFile?.name})"
+                        } else {
+                            message = "Gagal menyimpan gambar."
+                        }
+                    }
+                }
+            ) { Icon(Icons.Outlined.Check, contentDescription = "Konfirmasi simpan") }
+        }
+    ) {
         ScreenScroll {
             if (uri == null) {
                 GlassCard {
@@ -190,6 +217,7 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                         if (loading) {
                             Text("Memproses…", color = Color.White, style = MaterialTheme.typography.bodySmall)
                         }
+                        CropCorners()
                     }
                 }
 
@@ -222,26 +250,34 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = edit.grayscale,
-                        onClick = { commit(edit.copy(grayscale = !edit.grayscale, threshold = false)) },
-                        label = { Text("Grayscale") }
-                    )
-                    FilterChip(
-                        selected = edit.threshold,
-                        onClick = { commit(edit.copy(threshold = !edit.threshold, grayscale = true)) },
-                        label = { Text("Hitam putih") }
-                    )
-                    FilterChip(
-                        selected = false,
-                        onClick = { launcher.launch(arrayOf("image/*")) },
-                        label = { Text("Ganti gambar") }
-                    )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Original", "Color", "Gray", "Monochrome").forEach { preset ->
+                        val selected = when (preset) {
+                            "Original", "Color" -> !edit.grayscale && !edit.threshold
+                            "Gray" -> edit.grayscale && !edit.threshold
+                            else -> edit.threshold
+                        }
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                commit(
+                                    when (preset) {
+                                        "Original", "Color" -> ImageEditState()
+                                        "Gray" -> ImageEditState(grayscale = true)
+                                        else -> ImageEditState(grayscale = true, threshold = true)
+                                    }
+                                )
+                            },
+                            label = { Text(preset) }
+                        )
+                    }
                 }
 
                 GlassCard {
-                    SectionTitle("Penyesuaian")
+                    SectionTitle("Rotation & Enhance")
                     EditSlider(
                         label = "Brightness",
                         value = edit.brightness.toFloat(),
@@ -348,6 +384,23 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CropCorners() {
+    Canvas(Modifier.fillMaxSize().padding(16.dp)) {
+        val len = 22.dp.toPx()
+        val stroke = 2.dp.toPx()
+        val color = Color(0xFF2F6BEA)
+        drawLine(color, Offset(0f, 0f), Offset(len, 0f), stroke)
+        drawLine(color, Offset(0f, 0f), Offset(0f, len), stroke)
+        drawLine(color, Offset(size.width, 0f), Offset(size.width - len, 0f), stroke)
+        drawLine(color, Offset(size.width, 0f), Offset(size.width, len), stroke)
+        drawLine(color, Offset(0f, size.height), Offset(len, size.height), stroke)
+        drawLine(color, Offset(0f, size.height), Offset(0f, size.height - len), stroke)
+        drawLine(color, Offset(size.width, size.height), Offset(size.width - len, size.height), stroke)
+        drawLine(color, Offset(size.width, size.height), Offset(size.width, size.height - len), stroke)
     }
 }
 

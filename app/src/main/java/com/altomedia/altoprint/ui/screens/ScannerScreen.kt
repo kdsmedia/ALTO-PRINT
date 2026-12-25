@@ -11,13 +11,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Usb
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,19 +35,17 @@ import com.altomedia.altoprint.core.model.ScanColorMode
 import com.altomedia.altoprint.core.model.ScanSettings
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
-import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
-import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SecondaryButton
-import com.altomedia.altoprint.ui.components.SectionTitle
+import com.altomedia.altoprint.ui.components.SelectRow
+import com.altomedia.altoprint.ui.components.SliderRow
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.theme.AccentCyan
-import com.altomedia.altoprint.ui.theme.ConnectedGreen
-import com.altomedia.altoprint.ui.util.hexLabel
+import com.altomedia.altoprint.ui.theme.AppBorder
 import com.altomedia.altoprint.usb.UsbConnectionState
 
 @Composable
@@ -57,113 +54,131 @@ fun ScannerScreen(onBack: () -> Unit, onOpenEditor: () -> Unit) {
     val usbState by container.usb.state.collectAsStateWithLifecycle()
     val backend = container.scannerBackend
     var settings by remember { mutableStateOf(ScanSettings()) }
+    var advanced by remember { mutableStateOf(false) }
 
     val connected = usbState as? UsbConnectionState.Connected
+    val deviceName = connected?.info?.model ?: "EPSON L3210"
 
     AppScaffold(
-        title = "Epson L3210",
-        subtitle = "Flatbed Scanner · USB OTG",
-        onBack = onBack
+        title = deviceName,
+        onBack = onBack,
+        actions = {
+            StatusPill(
+                if (connected != null) "USB OTG" else "Offline",
+                if (connected != null) Tone.SUCCESS else Tone.NEUTRAL
+            )
+            Spacer(Modifier.width(10.dp))
+        }
     ) {
         ScreenScroll {
-            GlassCard(padding = 12) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.78f)
+                    .background(Color(0xFF0E1014), RoundedCornerShape(10.dp))
+                    .border(1.dp, AppBorder, RoundedCornerShape(10.dp))
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .aspectRatio(3f / 4f)
-                        .background(
-                            Brush.verticalGradient(listOf(Color(0xFF0E2238), Color(0xFF081624))),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
+                        .aspectRatio(0.72f)
+                        .background(Color(0xFFF7F6F1), RoundedCornerShape(2.dp))
+                        .border(1.dp, Color(0xFFD8D5CC), RoundedCornerShape(2.dp))
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(24.dp)
-                    ) {
-                        IconTile(Icons.Outlined.DocumentScanner, AccentCyan, size = 58)
-                        Text(
-                            "Pratinjau scanner",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            "Belum ada data scan. Backend ESC/I-2 belum diimplementasikan, " +
-                                "jadi aplikasi tidak menampilkan gambar hasil palsu.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    StatusPill(
-                        "USB OTG",
-                        if (connected != null) Tone.SUCCESS else Tone.NEUTRAL,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .align(Alignment.Center)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color(0xFF4DA3FF), Color.Transparent)
+                                )
+                            )
                     )
                     Text(
-                        "${settings.dpi} DPI · ${settings.colorMode.label}",
+                        "Belum ada data scan",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
+                        color = Color(0xFF9A968B),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
                     )
                 }
-            }
-
-            SectionTitle("Status perangkat")
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(
-                        Icons.Outlined.Usb,
-                        if (connected != null) ConnectedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 38
-                    )
-                    Spacer(Modifier.size(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            connected?.info?.model ?: "Belum terhubung",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            if (connected != null)
-                                "${connected.info.vendorId.hexLabel()} / ${connected.info.productId.hexLabel()} · USB OTG"
-                            else "Hubungkan printer untuk membaca identitas perangkat",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    StatusPill(
-                        if (backend.available) "Aktif" else "Belum siap",
-                        if (backend.available) Tone.SUCCESS else Tone.WARNING
-                    )
-                }
-            }
-
-            SectionTitle("Pengaturan scan")
-            GlassCard {
-                LabeledDropdown(
-                    label = "Resolution",
-                    options = listOf(75, 150, 200, 300, 600, 1200),
-                    selected = settings.dpi,
-                    display = { "$it DPI" },
-                    onSelect = { settings = settings.copy(dpi = it) },
-                    enabled = backend.available
+                StatusPill(
+                    if (backend.available) "Siap" else "Belum siap",
+                    if (backend.available) Tone.SUCCESS else Tone.WARNING,
+                    modifier = Modifier.align(Alignment.TopEnd)
                 )
-                Spacer(Modifier.height(8.dp))
-                LabeledDropdown(
+            }
+
+            GlassCard(padding = 14) {
+                SelectRow(
+                    label = "Source",
+                    value = "Flatbed",
+                    options = listOf("Flatbed"),
+                    onSelect = {}
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
                     label = "Color Mode",
-                    options = ScanColorMode.entries,
-                    selected = settings.colorMode,
-                    display = { it.label },
-                    onSelect = { settings = settings.copy(colorMode = it) },
+                    value = settings.colorMode.label,
+                    options = ScanColorMode.entries.map { it.label },
+                    onSelect = { name ->
+                        ScanColorMode.entries.firstOrNull { it.label == name }?.let {
+                            settings = settings.copy(colorMode = it)
+                        }
+                    },
                     enabled = backend.available
                 )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    backend.availabilityNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Resolution",
+                    value = "${settings.dpi} dpi",
+                    options = listOf(75, 150, 200, 300, 600, 1200).map { "$it dpi" },
+                    onSelect = { name ->
+                        name.removeSuffix(" dpi").toIntOrNull()?.let { settings = settings.copy(dpi = it) }
+                    },
+                    enabled = backend.available
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Paper",
+                    value = settings.paper.displayName,
+                    options = com.altomedia.altoprint.core.model.PaperSize.entries.map { it.displayName },
+                    onSelect = { name ->
+                        com.altomedia.altoprint.core.model.PaperSize.entries
+                            .firstOrNull { it.displayName == name }
+                            ?.let { settings = settings.copy(paper = it) }
+                    },
+                    enabled = backend.available
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Brightness / Contrast",
+                    value = if (settings.brightness == 0 && settings.contrast == 0) "Auto"
+                    else "${settings.brightness} / ${settings.contrast}",
+                    options = listOf("Auto", "Manual"),
+                    onSelect = { if (it == "Auto") settings = settings.copy(brightness = 0, contrast = 0) else advanced = true }
+                )
+                if (advanced) {
+                    SliderRow(
+                        label = "Brightness",
+                        value = settings.brightness.toFloat(),
+                        range = -100f..100f,
+                        steps = 199,
+                        valueText = settings.brightness.toString(),
+                        onValueChange = { settings = settings.copy(brightness = it.toInt()) }
+                    )
+                    SliderRow(
+                        label = "Contrast",
+                        value = settings.contrast.toFloat(),
+                        range = -100f..100f,
+                        steps = 199,
+                        valueText = settings.contrast.toString(),
+                        onValueChange = { settings = settings.copy(contrast = it.toInt()) }
+                    )
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -174,30 +189,26 @@ fun ScannerScreen(onBack: () -> Unit, onOpenEditor: () -> Unit) {
                     enabled = false
                 ) {}
                 SecondaryButton(
-                    "Batal",
+                    "Cancel",
                     modifier = Modifier.weight(1f),
                     onClick = onBack
                 )
             }
 
             InfoBanner(
-                title = "Backend scanner belum tersedia",
-                text = "Pemindaian L3210 memerlukan protokol ESC/I-2. Implementasi referensi yang tersedia " +
-                    "berlisensi GPL dan tidak dipakai di aplikasi ini. Tombol scan dinonaktifkan secara jujur.",
+                title = "Scanner belum aktif",
+                text = backend.availabilityNote,
                 tone = Tone.WARNING
             )
 
-            SectionTitle("Alternatif")
-            GlassCard {
-                Text(
-                    "Impor foto hasil pemindaian dari aplikasi lain, lalu gunakan editor untuk memutar, " +
-                        "memotong, mengatur kontras, dan mencetaknya.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(10.dp))
-                SecondaryButton("Buka editor gambar", icon = Icons.Outlined.Edit, onClick = onOpenEditor)
-            }
-            Spacer(Modifier.height(6.dp))
+            SecondaryButton("Buka editor gambar", icon = Icons.Outlined.Edit, onClick = onOpenEditor)
+            Text(
+                "Impor hasil scan dari aplikasi lain, lalu sunting dan cetak dari AltoPrint.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

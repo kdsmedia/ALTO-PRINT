@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -78,7 +80,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var tab by remember { mutableStateOf(0) }
-    var qrType by remember { mutableStateOf(QrContentType.TEXT) }
+    var qrType by remember { mutableStateOf(QrContentType.URL) }
     var fields by remember { mutableStateOf(QrPayloadFields()) }
     var barcodeType by remember { mutableStateOf(BarcodeType.CODE_128) }
     var barcodeContent by remember { mutableStateOf("") }
@@ -92,6 +94,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var savedFile by remember { mutableStateOf<File?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var advanced by remember { mutableStateOf(false) }
 
     fun style() = CodeStyle(
         sizePx = size.roundToInt(),
@@ -141,7 +144,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
         }.getOrNull()
     }
 
-    AppScaffold(title = "QR & Barcode", subtitle = "Buat, simpan, cetak", onBack = onBack) {
+    AppScaffold(title = "Barcode & QR Generator", onBack = onBack) {
         ScreenScroll {
             PillTabs(
                 labels = listOf("QR Code", "Barcode"),
@@ -250,7 +253,7 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 }
             }
 
-            SectionTitle("Style")
+            SectionTitle("Kustomisasi")
             GlassCard {
                 Text("Warna kode", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -310,92 +313,102 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 }
             }
 
-            PrimaryButton("Buat kode", icon = Icons.Outlined.QrCode2) { generate() }
+            PrimaryButton("Buat Kode", icon = Icons.Outlined.QrCode2) { generate() }
 
             val bmp = bitmap
             if (bmp != null) {
                 GlassCard(padding = 12) {
                     Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(background, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .padding(12.dp),
+                        Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = "Hasil kode",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth(0.72f)
+                                .aspectRatio(1f)
+                                .background(background, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Hasil kode",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("Simpan PNG", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
+                        SecondaryButton("Simpan Gambar", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
                             scope.launch {
                                 val file = withContext(Dispatchers.IO) { saveImage(true) }
                                 savedFile = file
                                 message = if (file != null) "PNG tersimpan: ${file.name}" else "Gagal menyimpan PNG."
                             }
                         }
-                        SecondaryButton("JPG", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
+                        PrimaryButton("Cetak Langsung", modifier = Modifier.weight(1f), icon = Icons.Outlined.Print) {
                             scope.launch {
-                                val file = withContext(Dispatchers.IO) { saveImage(false) }
-                                savedFile = file
-                                message = if (file != null) "JPG tersimpan: ${file.name}" else "Gagal menyimpan JPG."
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    SecondaryButton("Bagikan", icon = Icons.Outlined.Share, enabled = savedFile != null) {
-                        savedFile?.let { FileSharing.share(context, listOf(it)) }
-                    }
-                    SecondaryButton("Ekspor PDF", icon = Icons.Outlined.PictureAsPdf) {
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { saveImage(true) }
-                            if (file == null) {
-                                message = "Gagal menyiapkan gambar."
-                            } else {
-                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                val pdf = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        container.fileStore.write(AppFileStore.EXPORTS, "code_${System.currentTimeMillis()}.pdf") { out ->
-                                            kotlinx.coroutines.runBlocking {
-                                                container.pdfBuilder.build(
-                                                    pages = listOf(PdfPageSpec(uri.toString())),
-                                                    output = out,
-                                                    targetDpi = 300
-                                                )
-                                            }
-                                        }
-                                    }.getOrNull()
-                                }
-                                message = if (pdf != null) "PDF tersimpan: ${pdf.name}" else "Gagal membuat PDF."
-                            }
-                        }
-                    }
-                    PrimaryButton("Cetak Langsung", icon = Icons.Outlined.Print) {
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { saveImage(true) }
-                            if (file == null) {
-                                message = "Gagal menyiapkan berkas cetak."
-                            } else {
-                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                container.printDraft.set(
-                                    PrintDraft(
-                                        title = file.name,
-                                        kind = JobKind.CODE,
-                                        sourceUris = listOf(uri.toString()),
-                                        pageSelection = null,
-                                        pageCount = 1,
-                                        settings = PrintSettings(
-                                            colorMode = ColorMode.BLACK_WHITE,
-                                            scaling = ScalingMode.FIT,
-                                            marginMm = 6f
+                                val file = withContext(Dispatchers.IO) { saveImage(true) }
+                                if (file == null) {
+                                    message = "Gagal menyiapkan berkas cetak."
+                                } else {
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    container.printDraft.set(
+                                        PrintDraft(
+                                            title = file.name,
+                                            kind = JobKind.CODE,
+                                            sourceUris = listOf(uri.toString()),
+                                            pageSelection = null,
+                                            pageCount = 1,
+                                            settings = PrintSettings(
+                                                colorMode = ColorMode.BLACK_WHITE,
+                                                scaling = ScalingMode.FIT,
+                                                marginMm = 6f
+                                            )
                                         )
                                     )
-                                )
-                                onPreview()
+                                    onPreview()
+                                }
+                            }
+                        }
+                    }
+                    SecondaryButton(if (advanced) "Sembunyikan opsi" else "Opsi lain") { advanced = !advanced }
+                    if (advanced) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SecondaryButton("JPG", modifier = Modifier.weight(1f), icon = Icons.Outlined.Save) {
+                                scope.launch {
+                                    val file = withContext(Dispatchers.IO) { saveImage(false) }
+                                    savedFile = file
+                                    message = if (file != null) "JPG tersimpan: ${file.name}" else "Gagal menyimpan JPG."
+                                }
+                            }
+                            SecondaryButton("Bagikan", modifier = Modifier.weight(1f), icon = Icons.Outlined.Share, enabled = savedFile != null) {
+                                savedFile?.let { FileSharing.share(context, listOf(it)) }
+                            }
+                        }
+                        SecondaryButton("Ekspor PDF", icon = Icons.Outlined.PictureAsPdf) {
+                            scope.launch {
+                                val file = withContext(Dispatchers.IO) { saveImage(true) }
+                                if (file == null) {
+                                    message = "Gagal menyiapkan gambar."
+                                } else {
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    val pdf = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            container.fileStore.write(AppFileStore.EXPORTS, "code_${System.currentTimeMillis()}.pdf") { out ->
+                                                kotlinx.coroutines.runBlocking {
+                                                    container.pdfBuilder.build(
+                                                        pages = listOf(PdfPageSpec(uri.toString())),
+                                                        output = out,
+                                                        targetDpi = 300
+                                                    )
+                                                }
+                                            }
+                                        }.getOrNull()
+                                    }
+                                    message = if (pdf != null) "PDF tersimpan: ${pdf.name}" else "Gagal membuat PDF."
+                                }
                             }
                         }
                     }

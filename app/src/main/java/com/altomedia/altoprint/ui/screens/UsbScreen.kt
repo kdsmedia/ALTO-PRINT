@@ -1,15 +1,22 @@
 package com.altomedia.altoprint.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,20 +42,18 @@ import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
-import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
-import com.altomedia.altoprint.ui.components.StatBox
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.theme.AccentCyan
+import com.altomedia.altoprint.ui.theme.AppBorder
+import com.altomedia.altoprint.ui.theme.AppGreen
 import com.altomedia.altoprint.ui.theme.ConnectedGreen
 import com.altomedia.altoprint.ui.util.hexLabel
-import com.altomedia.altoprint.ui.util.statusLabel
-import com.altomedia.altoprint.ui.util.statusTone
 import com.altomedia.altoprint.usb.UsbConnectionState
 import com.altomedia.altoprint.usb.UsbDeviceInfo
 import kotlinx.coroutines.Dispatchers
@@ -63,8 +69,7 @@ fun UsbScreen(onBack: () -> Unit) {
     val diagnostics by container.usb.diagnostics.collectAsStateWithLifecycle()
     val connected = state as? UsbConnectionState.Connected
     var port by remember { mutableStateOf<PortStatus?>(null) }
-    var refreshing by remember { mutableStateOf(false) }
-    var showLog by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
 
     LaunchedEffect(state) {
         port = if (state is UsbConnectionState.Connected) {
@@ -72,21 +77,11 @@ fun UsbScreen(onBack: () -> Unit) {
         } else null
     }
 
-    fun refreshStatus() {
-        scope.launch {
-            refreshing = true
-            container.usb.refresh()
-            port = withContext(Dispatchers.IO) { container.usb.readPortStatus() }
-            refreshing = false
-        }
-    }
-
     val primaryDevice = connected?.device ?: devices.firstOrNull()
     val deviceInfo = connected?.info
 
     AppScaffold(
-        title = "USB Manager",
-        subtitle = "Device discovery & diagnostics",
+        title = "Device Discovery",
         onBack = onBack,
         actions = {
             IconButton(onClick = { container.usb.refresh() }) {
@@ -95,13 +90,16 @@ fun UsbScreen(onBack: () -> Unit) {
         }
     ) {
         ScreenScroll {
-            SectionTitle("Koneksi terakhir")
-            GlassCard {
+            SectionTitle("Recent Connection")
+            GlassCard(
+                containerColor = if (connected != null) Color(0xFF0E2119) else MaterialTheme.colorScheme.surface,
+                outlineColor = if (connected != null) Color(0xFF1D4B36) else AppBorder
+            ) {
                 if (primaryDevice == null) {
                     EmptyState(
                         icon = Icons.Outlined.Usb,
                         title = "Belum ada perangkat",
-                        message = "Pastikan printer menyala, kabel OTG terpasang, lalu tekan muat ulang.",
+                        message = "Pastikan printer menyala dan kabel OTG terpasang.",
                         actionLabel = "Muat ulang",
                         onAction = { container.usb.refresh() }
                     )
@@ -109,10 +107,10 @@ fun UsbScreen(onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconTile(
                             Icons.Outlined.Usb,
-                            if (connected != null) ConnectedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = 46
+                            if (connected != null) AppGreen else AccentCyan,
+                            size = 38
                         )
-                        Spacer(Modifier.size(12.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 deviceInfo?.model ?: primaryDevice.displayName,
@@ -126,108 +124,46 @@ fun UsbScreen(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        StatusPill(
-                            if (connected != null) "Connected" else state.statusLabel(),
-                            if (connected != null) Tone.SUCCESS else state.statusTone()
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    if (connected != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryButton("Putuskan", modifier = Modifier.weight(1f), icon = Icons.Outlined.Usb) {
-                                scope.launch { container.usb.disconnect() }
-                            }
-                            SecondaryButton("Perbarui", modifier = Modifier.weight(1f), icon = Icons.Outlined.Refresh) {
-                                refreshStatus()
-                            }
-                        }
-                    } else {
-                        PrimaryButton(
-                            if (container.usb.hasPermission(primaryDevice.deviceId)) "Hubungkan printer"
-                            else "Minta izin USB",
-                            icon = Icons.Outlined.Usb
-                        ) { scope.launch { container.usb.connect(primaryDevice.deviceId) } }
-                    }
-                }
-                if (state is UsbConnectionState.PermissionRequired) {
-                    Spacer(Modifier.height(10.dp))
-                    InfoBanner(
-                        title = "Izin USB diperlukan",
-                        text = "Android meminta izin sebelum aplikasi dapat mengirim data ke printer.",
-                        tone = Tone.WARNING
-                    )
-                }
-                if (state is UsbConnectionState.Error) {
-                    Spacer(Modifier.height(10.dp))
-                    InfoBanner(text = (state as UsbConnectionState.Error).message, tone = Tone.ERROR)
-                }
-            }
-
-            SectionTitle("Status diagnostik")
-            GlassCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatBox(
-                        "Koneksi",
-                        if (connected != null) "Online" else "Offline",
-                        if (connected != null) ConnectedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatBox(
-                        "Kertas",
-                        when (port?.paperEmpty) {
-                            true -> "Habis"
-                            false -> "Ada"
-                            null -> "N/A"
-                        },
-                        if (port?.paperEmpty == true) MaterialTheme.colorScheme.error else AccentCyan,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatBox(
-                        "Port",
-                        when {
-                            port == null -> "N/A"
-                            port?.notError == true -> "Normal"
-                            else -> "Periksa"
-                        },
-                        if (port?.notError == false) MaterialTheme.colorScheme.error else ConnectedGreen,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                TextButton(onClick = { showLog = !showLog }, enabled = diagnostics.isNotEmpty()) {
-                    Text(if (showLog) "Sembunyikan log diagnostik" else "Tampilkan log diagnostik (${diagnostics.size})")
-                }
-                if (showLog) {
-                    diagnostics.takeLast(8).forEach { line ->
-                        Text(
-                            "› $line",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 1.dp)
+                        Icon(
+                            Icons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
 
-            SectionTitle("Detail engine")
-            GlassCard {
-                KeyValueRow("Manufacturer", deviceInfo?.manufacturer ?: primaryDevice?.manufacturer ?: "Tidak dilaporkan")
-                KeyValueRow("Model", deviceInfo?.model ?: primaryDevice?.product ?: "Tidak dilaporkan")
-                KeyValueRow("Serial", deviceInfo?.serial ?: primaryDevice?.serial ?: "Tidak dilaporkan")
-                KeyValueRow("Command set", deviceInfo?.commandSet ?: "Tidak dilaporkan")
-                KeyValueRow("Interface", primaryDevice?.interfaces?.size?.toString() ?: "0")
+            SectionTitle("Status Diagnostik")
+            GlassCard(padding = 4) {
+                DiagnosticRow(
+                    label = "Koneksi USB",
+                    value = if (connected != null) "Terhubung" else "Offline",
+                    color = if (connected != null) AppGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider(color = AppBorder, modifier = Modifier.padding(horizontal = 10.dp))
+                DiagnosticRow(
+                    label = "Kertas",
+                    value = when (port?.paperEmpty) {
+                        true -> "Habis"
+                        false -> "Tersedia"
+                        null -> "N/A"
+                    },
+                    color = if (port?.paperEmpty == true) MaterialTheme.colorScheme.error else AccentCyan
+                )
+                HorizontalDivider(color = AppBorder, modifier = Modifier.padding(horizontal = 10.dp))
+                DiagnosticRow(
+                    label = "Port USB",
+                    value = when {
+                        port == null -> "N/A"
+                        port?.notError == true -> "Normal"
+                        else -> "Periksa"
+                    },
+                    color = if (port?.notError == false) MaterialTheme.colorScheme.error else AppGreen
+                )
             }
 
-            SectionTitle("Link & mode")
-            GlassCard {
-                KeyValueRow("Koneksi", if (connected != null) "USB OTG · Online" else "USB OTG · Offline")
-                KeyValueRow("Mode cetak", "ESC/P-R raster 360 DPI")
-                KeyValueRow("Mode scan", "Belum diimplementasikan")
-                KeyValueRow("Duplex", "Tidak didukung backend ini")
-            }
-
-            SectionTitle("Perangkat terdeteksi", "${devices.size}")
+            SectionTitle("Detected Devices", trailing = devices.size.toString())
             if (devices.isEmpty()) {
                 GlassCard(padding = 12) {
                     Text(
@@ -238,87 +174,184 @@ fun UsbScreen(onBack: () -> Unit) {
                 }
             } else {
                 devices.forEach { device ->
-                    DeviceCard(
+                    DetectedDevice(
                         device = device,
-                        state = state,
+                        connectedDeviceId = connected?.device?.deviceId,
                         hasPermission = container.usb.hasPermission(device.deviceId),
-                        onConnect = { scope.launch { container.usb.connect(device.deviceId) } },
-                        onDisconnect = { scope.launch { container.usb.disconnect() } }
+                        onConnect = { scope.launch { container.usb.connect(device.deviceId) } }
                     )
                 }
             }
 
-            InfoBanner(
-                title = "Daya & kabel",
-                text = "Gunakan adaptor USB OTG yang support data. Jika koneksi terputus saat mencetak, " +
-                    "gunakan hub USB OTG bertenaga.",
-                tone = Tone.NEUTRAL
+            SectionTitle("Engine Details")
+            GlassCard(padding = 12) {
+                TechRow("VID / PID", primaryDevice?.let {
+                    "${it.vendorId.hexLabel()} / ${it.productId.hexLabel()}"
+                } ?: "Tidak dilaporkan")
+                TechRow("Interface", primaryDevice?.interfaces?.size?.toString() ?: "0")
+                TechRow("Command set", deviceInfo?.commandSet ?: "Tidak dilaporkan")
+                TechRow("Mode cetak", "ESC/P-R raster 360 DPI")
+                TechRow("Status", if (connected != null) "Online" else "Offline")
+            }
+
+            GlassCard(padding = 12) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(Icons.Outlined.Usb, AccentCyan, size = 28)
+                    Spacer(Modifier.width(9.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("USB Debug Mode", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Gunakan kabel OTG yang mendukung transfer data. Hub bertenaga disarankan untuk koneksi stabil.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (state is UsbConnectionState.PermissionRequired) {
+                InfoBanner(
+                    title = "Izin USB diperlukan",
+                    text = "Android meminta izin sebelum aplikasi dapat mengirim data ke printer.",
+                    tone = Tone.WARNING
+                )
+            }
+            if (state is UsbConnectionState.Error) {
+                InfoBanner(text = (state as UsbConnectionState.Error).message, tone = Tone.ERROR)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton("Cancel", modifier = Modifier.weight(1f)) { onBack() }
+                if (connected != null) {
+                    SecondaryButton(
+                        "Disconnect",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Usb
+                    ) { scope.launch { container.usb.disconnect() } }
+                } else {
+                    PrimaryButton(
+                        "Connect",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Usb,
+                        enabled = primaryDevice != null
+                    ) {
+                        primaryDevice?.let { device ->
+                            scope.launch { container.usb.connect(device.deviceId) }
+                        }
+                    }
+                }
+            }
+
+            TextButton(onClick = { showDetails = !showDetails }) {
+                Text(
+                    if (showDetails) "Sembunyikan detail teknis" else "Detail teknis",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+            if (showDetails) {
+                GlassCard {
+                    SectionTitle("Engine")
+                    TechRow("Manufacturer", deviceInfo?.manufacturer ?: primaryDevice?.manufacturer ?: "Tidak dilaporkan")
+                    TechRow("Model", deviceInfo?.model ?: primaryDevice?.product ?: "Tidak dilaporkan")
+                    TechRow("Serial", deviceInfo?.serial ?: primaryDevice?.serial ?: "Tidak dilaporkan")
+                    TechRow("Command set", deviceInfo?.commandSet ?: "Tidak dilaporkan")
+                    TechRow("Mode cetak", "ESC/P-R raster 360 DPI")
+                    TechRow("Mode scan", "Belum diimplementasikan")
+                    if (diagnostics.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        diagnostics.takeLast(8).forEach { line ->
+                            Text(
+                                "› $line",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun DiagnosticRow(label: String, value: String, color: Color) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(6.dp).background(color, CircleShape)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(value, style = MaterialTheme.typography.labelLarge, color = color)
+        }
+    }
+}
+
+@Composable
+private fun DetectedDevice(
+    device: UsbDeviceInfo,
+    connectedDeviceId: Int?,
+    hasPermission: Boolean,
+    onConnect: () -> Unit
+) {
+    val isConnected = connectedDeviceId == device.deviceId
+    GlassCard(
+        onClick = onConnect,
+        containerColor = if (isConnected) Color(0xFF0E2119) else MaterialTheme.colorScheme.surface,
+        outlineColor = if (isConnected) Color(0xFF1D4B36) else AppBorder,
+        padding = 12
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Outlined.Usb, if (isConnected) AppGreen else AccentCyan, size = 32)
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    device.product ?: device.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${device.vendorId.hexLabel()} / ${device.productId.hexLabel()} · USB OTG",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StatusPill(
+                when {
+                    isConnected -> "Terhubung"
+                    hasPermission -> "Siap"
+                    else -> "Izin"
+                },
+                when {
+                    isConnected -> Tone.SUCCESS
+                    hasPermission -> Tone.INFO
+                    else -> Tone.WARNING
+                }
             )
         }
     }
 }
 
 @Composable
-private fun DeviceCard(
-    device: UsbDeviceInfo,
-    state: UsbConnectionState,
-    hasPermission: Boolean,
-    onConnect: () -> Unit,
-    onDisconnect: () -> Unit
-) {
-    val connectedDevice = (state as? UsbConnectionState.Connected)?.device
-    val isThisConnected = connectedDevice?.deviceId == device.deviceId
-    val scheme = MaterialTheme.colorScheme
-
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Outlined.Usb, if (isThisConnected) ConnectedGreen else AccentCyan, size = 38)
-            Spacer(Modifier.size(10.dp))
-            Text(
-                device.displayName,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            StatusPill(
-                when {
-                    isThisConnected -> "Terhubung"
-                    hasPermission -> "Izin OK"
-                    else -> "Perlu izin"
-                },
-                when {
-                    isThisConnected -> Tone.SUCCESS
-                    hasPermission -> Tone.INFO
-                    else -> Tone.WARNING
-                }
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        KeyValueRow("VID / PID", "${device.vendorId.hexLabel()} / ${device.productId.hexLabel()}")
-        if (device.manufacturer != null) KeyValueRow("Produsen", device.manufacturer)
-        if (device.product != null) KeyValueRow("Produk", device.product)
-        if (device.serial != null) KeyValueRow("Serial", device.serial)
-        KeyValueRow("Jumlah interface", device.interfaces.size.toString())
-        if (device.isEpson) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                if (device.isKnownL3210Family)
-                    "Keluarga L3210 terdeteksi. Backend ESC/P-R dapat digunakan setelah koneksi."
-                else "Printer Epson terdeteksi, tetapi model belum dikenali sebagai L3210.",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (device.isKnownL3210Family) ConnectedGreen else scheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        if (isThisConnected) {
-            SecondaryButton("Putuskan", icon = Icons.Outlined.Usb, onClick = onDisconnect)
-        } else {
-            PrimaryButton(
-                if (hasPermission) "Hubungkan" else "Minta izin",
-                icon = Icons.Outlined.Usb,
-                onClick = onConnect
-            )
-        }
+private fun TechRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.weight(1.6f))
     }
 }

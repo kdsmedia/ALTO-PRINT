@@ -72,6 +72,7 @@ import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.theme.AccentCyan
 import com.altomedia.altoprint.ui.util.label
 import com.altomedia.altoprint.ui.util.tone
 import com.altomedia.altoprint.usb.UsbConnectionState
@@ -87,15 +88,16 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
     val usbState by container.usb.state.collectAsStateWithLifecycle()
     val connected = usbState is UsbConnectionState.Connected
 
-    AppScaffold(title = "Print Output", subtitle = "${jobs.size} pekerjaan", onBack = onBack) {
+    AppScaffold(
+        title = "Print Queue",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = onHistory) {
+                Icon(Icons.Outlined.History, contentDescription = "Riwayat cetak")
+            }
+        }
+    ) {
         ScreenScroll {
-            SecondaryButton("Riwayat Cetak", icon = Icons.Outlined.History) { onHistory() }
-            InfoBanner(
-                text = "Antrean disimpan di perangkat dan diproses satu per satu. " +
-                    "Pekerjaan yang terhenti saat aplikasi ditutup akan dipulihkan.",
-                tone = Tone.INFO
-            )
-
             if (!connected) {
                 InfoBanner(
                     title = "Printer belum terhubung",
@@ -114,8 +116,10 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
                 )
             } else {
                 jobs.forEach { job ->
-                    GlassCard {
+                    GlassCard(padding = 12) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(Icons.Outlined.Print, AccentCyan, size = 32)
+                            Spacer(Modifier.width(9.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     job.title,
@@ -152,6 +156,25 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val retryable = job.state == com.altomedia.altoprint.core.model.PrintJobState.FAILED ||
+                                job.state == com.altomedia.altoprint.core.model.PrintJobState.CANCELLED
+                            if (retryable) {
+                                TextButton(
+                                    enabled = connected,
+                                    onClick = {
+                                        scope.launch {
+                                            container.printRepository.updateState(
+                                                job.id,
+                                                com.altomedia.altoprint.core.model.PrintJobState.QUEUED
+                                            )
+                                            container.printJobManager.requestProcessing()
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Outlined.Replay, contentDescription = null)
+                                    Text("Retry", modifier = Modifier.padding(start = 4.dp))
+                                }
+                            }
                             TextButton(
                                 onClick = { container.printJobManager.cancel(job.id) },
                                 enabled = job.state != com.altomedia.altoprint.core.model.PrintJobState.FAILED &&
@@ -190,7 +213,7 @@ fun HistoryScreen(onBack: () -> Unit) {
     var confirmClear by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<PrintHistoryEntity?>(null) }
 
-    AppScaffold(title = "Riwayat Cetak", subtitle = "${history.size} entri", onBack = onBack) {
+    AppScaffold(title = "Print History", onBack = onBack) {
         ScreenScroll {
             if (history.isEmpty()) {
                 EmptyState(
@@ -305,6 +328,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
     var renameText by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<StoredFile?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var searchOpen by remember { mutableStateOf(false) }
 
     fun refresh() {
         files = container.fileStore.list()
@@ -323,44 +347,36 @@ fun FileManagerScreen(onBack: () -> Unit) {
         matchesQuery && matchesTab
     }
 
-    AppScaffold(title = "Local File", subtitle = "File manager & history", onBack = onBack) {
-        ScreenScroll {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Penyimpanan aplikasi", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Exports · Scans · Documents",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("${files.size} berkas", style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        formatBytes(files.sumOf { it.sizeBytes }),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    AppScaffold(
+        title = "Local File",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = { searchOpen = !searchOpen }) {
+                Icon(Icons.Outlined.Search, contentDescription = "Cari")
             }
-
+            IconButton(onClick = { refresh(); message = null }) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang")
+            }
+        }
+    ) {
+        ScreenScroll {
             PillTabs(
-                labels = listOf("Recent", "PDF", "Foto", "Scan"),
+                labels = listOf("Recent", "PDF", "Photos", "Scans"),
                 selectedIndex = tab,
                 onSelect = { tab = it }
             )
 
-            androidx.compose.material3.OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Cari berkas…") },
-                leadingIcon = {
-                    Icon(Icons.Outlined.Search, contentDescription = null)
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (searchOpen) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             if (message != null) {
                 InfoBanner(text = message!!, tone = Tone.INFO)
@@ -377,11 +393,14 @@ fun FileManagerScreen(onBack: () -> Unit) {
                     onAction = { refresh(); message = "Daftar diperbarui." }
                 )
             } else {
-                filtered.forEach { file ->
-                    GlassCard(padding = 12) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconTile(fileIcon(file.mime), fileAccent(file.mime), size = 42)
-                            Spacer(Modifier.width(10.dp))
+                GlassCard(padding = 0) {
+                    filtered.forEachIndexed { index, file ->
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconTile(fileIcon(file.mime), fileAccent(file.mime), size = 34)
+                            Spacer(Modifier.width(9.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     file.name,
@@ -390,12 +409,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    "${file.mime.substringAfterLast('/').uppercase()} · ${formatBytes(file.sizeBytes)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    formatDateTime(file.lastModified),
+                                    "${formatBytes(file.sizeBytes)} · ${formatDateTime(file.lastModified)}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -404,13 +418,21 @@ fun FileManagerScreen(onBack: () -> Unit) {
                                 Icon(Icons.Outlined.MoreVert, contentDescription = "Aksi berkas")
                             }
                         }
+                        if (index != filtered.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            )
+                        }
                     }
                 }
             }
-            SecondaryButton("Muat ulang daftar", icon = Icons.Outlined.Refresh) {
-                refresh(); message = null
-            }
-            Spacer(Modifier.height(6.dp))
+
+            Text(
+                "${files.size} berkas · ${formatBytes(files.sumOf { it.sizeBytes })}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 

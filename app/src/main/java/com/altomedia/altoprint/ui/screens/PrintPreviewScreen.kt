@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.altomedia.altoprint.core.model.ColorMode
 import com.altomedia.altoprint.core.model.JobKind
 import com.altomedia.altoprint.core.model.Orientation
 import com.altomedia.altoprint.core.model.PaperSize
@@ -64,6 +67,7 @@ import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SliderRow
 import com.altomedia.altoprint.ui.components.Stepper
+import com.altomedia.altoprint.ui.components.SelectRow
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.print.ChoiceChips
@@ -83,7 +87,7 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val usbState by container.usb.state.collectAsStateWithLifecycle()
 
     var pageIndex by remember { mutableStateOf(0) }
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val pageBitmaps = remember { androidx.compose.runtime.mutableStateMapOf<Int, Bitmap>() }
     var rendering by remember { mutableStateOf(false) }
     var renderError by remember { mutableStateOf<String?>(null) }
     var submitting by remember { mutableStateOf(false) }
@@ -111,19 +115,24 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         if (pageIndex >= (draft?.pageCount ?: 1)) pageIndex = 0
     }
 
-    LaunchedEffect(draft, pageIndex) {
+    LaunchedEffect(draft) {
         val d = draft ?: return@LaunchedEffect
         rendering = true
         renderError = null
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                renderer.renderPage(d.kind, d.sourceUri, d.pageSelection, d.settings, pageIndex)
+        pageBitmaps.clear()
+        val limit = minOf(d.pageCount, 4)
+        for (index in 0 until limit) {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    renderer.renderPage(d.kind, d.sourceUri, d.pageSelection, d.settings, index)
+                }
             }
-        }
-        val rendered = result.getOrNull()
-        bitmap = rendered
-        if (rendered == null) {
-            renderError = result.exceptionOrNull()?.message ?: "Pratinjau halaman gagal dirender."
+            val rendered = result.getOrNull()
+            if (rendered != null) {
+                pageBitmaps[index] = rendered
+            } else if (index == 0) {
+                renderError = result.exceptionOrNull()?.message ?: "Pratinjau halaman gagal dirender."
+            }
         }
         rendering = false
     }
@@ -167,88 +176,57 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val aspect = if (d.settings.isLandscape) 297f / 210f else 210f / 297f
 
     AppScaffold(
-        title = "Print Preview",
-        subtitle = d.title,
+        title = "PDF Print Preview",
         onBack = onBack
     ) {
         ScreenScroll {
-            GlassCard(padding = 12) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(aspect)
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .border(1.dp, Color.Black.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val bmp = bitmap
-                    when {
-                        rendering -> LoadingRow("Merender halaman…")
-                        bmp != null -> Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = "Pratinjau halaman ${pageIndex + 1}",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().padding(4.dp)
-                        )
-                        else -> Text(
-                            renderError ?: "Pratinjau tidak tersedia",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(20.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                if (d.pageCount > 1) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        IconButton(
-                            onClick = { if (pageIndex > 0) pageIndex-- },
-                            enabled = pageIndex > 0
-                        ) {
-                            Icon(Icons.Outlined.ChevronLeft, contentDescription = "Halaman sebelumnya")
-                        }
-                        Text(
-                            "Halaman ${pageIndex + 1} / ${d.pageCount}",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        IconButton(
-                            onClick = { if (pageIndex < d.pageCount - 1) pageIndex++ },
-                            enabled = pageIndex < d.pageCount - 1
-                        ) {
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = "Halaman berikutnya")
-                        }
-                    }
-                    LazyRow(
-                        Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items((0 until d.pageCount).toList()) { index ->
+            val aspect = 210f / 297f
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (0 until minOf(d.pageCount, 4)).chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { index ->
                             val selected = index == pageIndex
                             Box(
                                 Modifier
-                                    .size(38.dp)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(8.dp)
+                                    .weight(1f)
+                                    .aspectRatio(aspect)
+                                    .background(Color.White, RoundedCornerShape(4.dp))
+                                    .border(
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary else Color(0xFF33363D),
+                                        RoundedCornerShape(4.dp)
                                     )
-                                    .padding(1.dp),
+                                    .clickable { pageIndex = index },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    "${index + 1}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                val bmp = pageBitmaps[index]
+                                when {
+                                    rendering && bmp == null -> LoadingRow("Merender…")
+                                    bmp != null -> Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = "Halaman ${index + 1}",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxWidth().padding(3.dp)
+                                    )
+                                    else -> Text(
+                                        "${index + 1}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF555A63)
+                                    )
+                                }
                             }
                         }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
+                }
+                if (d.pageCount > 1) {
+                    Text(
+                        "Halaman ${pageIndex + 1} / ${d.pageCount}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
@@ -256,8 +234,7 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 InfoBanner(text = renderError!!, title = "Pratinjau gagal", tone = Tone.ERROR)
             }
 
-            SectionTitle("Page Setup")
-            GlassCard {
+            GlassCard(padding = 14) {
                 if (d.kind == JobKind.PDF && totalPdfPages != null) {
                     LabeledTextField(
                         label = "Page Range",
@@ -265,54 +242,80 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         onValueChange = { rangeText = it; rangeError = null },
                         supporting = rangeError ?: "Total $totalPdfPages halaman. Contoh: all, 1-3, 1,4"
                     )
-                    Spacer(Modifier.height(8.dp))
-                    SecondaryButton("Terapkan rentang halaman", enabled = rangeError == null) {
-                        applyRange()
-                    }
-                    Spacer(Modifier.height(8.dp))
+                    SecondaryButton("Terapkan", enabled = rangeError == null) { applyRange() }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
                 }
-                LabeledDropdown(
+                SelectRow(
                     label = "Paper Size",
-                    options = PaperSize.entries,
-                    selected = d.settings.paper,
-                    display = { it.displayName },
-                    onSelect = { paper -> updateSettings { it.copy(paper = paper) } }
+                    value = d.settings.paper.displayName,
+                    options = PaperSize.entries.map { it.displayName },
+                    onSelect = { name ->
+                        PaperSize.entries.firstOrNull { it.displayName == name }?.let { paper ->
+                            updateSettings { it.copy(paper = paper) }
+                        }
+                    }
                 )
-                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
                 Stepper(
                     label = "Copies",
                     value = d.settings.copies,
                     range = 1..99,
                     onValueChange = { copies -> updateSettings { it.copy(copies = copies) } }
                 )
-                ChoiceChips(
-                    label = "Scale",
-                    options = ScalingMode.entries.map { it.ordinal },
-                    selected = d.settings.scaling.ordinal,
-                    display = { ScalingMode.entries[it].label() },
-                    onSelect = { index -> updateSettings { it.copy(scaling = ScalingMode.entries[index]) } }
-                )
-                ChoiceChips(
-                    label = "Orientation",
-                    options = listOf(0, 1),
-                    selected = if (d.settings.orientation == Orientation.PORTRAIT) 0 else 1,
-                    display = { if (it == 0) "Potret" else "Lanskap" },
-                    onSelect = { index ->
-                        updateSettings {
-                            it.copy(
-                                orientation = if (index == 0) Orientation.PORTRAIT else Orientation.LANDSCAPE
-                            )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Color Mode",
+                    value = d.settings.colorMode.label(),
+                    options = ColorMode.entries.map { it.label() },
+                    onSelect = { name ->
+                        ColorMode.entries.firstOrNull { it.label() == name }?.let { mode ->
+                            updateSettings { it.copy(colorMode = mode) }
                         }
                     }
                 )
-                SliderRow(
-                    label = "Margin",
-                    value = d.settings.marginMm,
-                    range = 0f..20f,
-                    steps = 19,
-                    valueText = "${d.settings.marginMm.roundToInt()} mm",
-                    onValueChange = { value -> updateSettings { it.copy(marginMm = (value * 2).roundToInt() / 2f) } }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Scale",
+                    value = d.settings.scaling.label(),
+                    options = ScalingMode.entries.map { it.label() },
+                    onSelect = { name ->
+                        ScalingMode.entries.firstOrNull { it.label() == name }?.let { scaling ->
+                            updateSettings { it.copy(scaling = scaling) }
+                        }
+                    }
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                SelectRow(
+                    label = "Margin",
+                    value = "${d.settings.marginMm.roundToInt()} mm",
+                    options = listOf("0 mm", "5 mm", "10 mm", "15 mm", "20 mm"),
+                    onSelect = { name ->
+                        val value = name.removeSuffix(" mm").toFloatOrNull() ?: 0f
+                        updateSettings { it.copy(marginMm = value) }
+                    }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 2.dp))
+                Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Orientation",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChoiceChips(
+                        label = "",
+                        options = listOf(0, 1),
+                        selected = if (d.settings.orientation == Orientation.PORTRAIT) 0 else 1,
+                        display = { if (it == 0) "Portrait" else "Landscape" },
+                        onSelect = { index ->
+                            updateSettings {
+                                it.copy(
+                                    orientation = if (index == 0) Orientation.PORTRAIT else Orientation.LANDSCAPE
+                                )
+                            }
+                        }
+                    )
+                }
             }
 
             GlassCard(padding = 12) {
@@ -359,7 +362,7 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 if (submitting) "Menyiapkan…" else "CETAK (PRINT)",
                 icon = Icons.Outlined.Print,
                 loading = submitting,
-                enabled = connected && bitmap != null && !rendering
+                enabled = connected && pageBitmaps[pageIndex] != null && !rendering
             ) {
                 submitting = true
                 submitError = null

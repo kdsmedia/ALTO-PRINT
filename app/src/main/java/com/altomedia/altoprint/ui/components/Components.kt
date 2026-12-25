@@ -39,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -97,15 +98,15 @@ fun toneColors(tone: Tone): Pair<Color, Color> {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     return when (tone) {
-        Tone.INFO -> if (dark) Color(0x332F6FE4) to Color(0xFF8FD3FF)
+        Tone.INFO -> if (dark) Color(0x1F2F6BEA) to Color(0xFF74A7FF)
         else scheme.primaryContainer to scheme.onPrimaryContainer
-        Tone.SUCCESS -> if (dark) Color(0x3322C58A) to Color(0xFF7DEBC2)
+        Tone.SUCCESS -> if (dark) Color(0x1F35D07F) to Color(0xFF4BE39B)
         else Color(0xFFD6F5E3) to Color(0xFF075E3A)
-        Tone.WARNING -> if (dark) Color(0x33F2B84B) to Color(0xFFF7D38A)
+        Tone.WARNING -> if (dark) Color(0x1FF0B94C) to Color(0xFFF4CB72)
         else Color(0xFFFFF0CC) to Color(0xFF6E4E00)
-        Tone.ERROR -> if (dark) Color(0x33F87171) to Color(0xFFFCA5A5)
+        Tone.ERROR -> if (dark) Color(0x1FFF5D62) to Color(0xFFFF8B8F)
         else scheme.errorContainer to scheme.onErrorContainer
-        Tone.NEUTRAL -> if (dark) Color(0x1FFFFFFF) to scheme.onSurfaceVariant
+        Tone.NEUTRAL -> if (dark) Color(0xFF1B1E24) to scheme.onSurfaceVariant
         else scheme.surfaceVariant to scheme.onSurfaceVariant
     }
 }
@@ -121,50 +122,23 @@ fun AppBackground(content: @Composable BoxScope.() -> Unit) {
                 Brush.verticalGradient(
                     listOf(
                         scheme.background,
-                        if (dark) Color(0xFF081A2C) else Color(0xFFE3EDFA)
+                        if (dark) Color(0xFF0B111B) else Color(0xFFF3F5F9)
                     )
                 )
             )
-            .then(
-                if (dark) Modifier.drawBehind {
-                    val step = 28.dp.toPx()
-                    val line = Color.White.copy(alpha = 0.035f)
-                    var x = 0f
-                    while (x < size.width) {
-                        drawLine(line, Offset(x, 0f), Offset(x, size.height), 1f)
-                        x += step
-                    }
-                    var y = 0f
-                    while (y < size.height) {
-                        drawLine(line, Offset(0f, y), Offset(size.width, y), 1f)
-                        y += step
-                    }
-                } else Modifier
-            )
     ) {
-        Box(
-            Modifier
-                .size(300.dp)
-                .offset(x = (-90).dp, y = (-110).dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(scheme.primary.copy(alpha = if (dark) 0.30f else 0.18f), Color.Transparent)
-                    ),
-                    CircleShape
-                )
-        )
-        Box(
-            Modifier
-                .size(260.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 70.dp, y = 90.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(scheme.secondary.copy(alpha = if (dark) 0.22f else 0.14f), Color.Transparent)
-                    ),
-                    CircleShape
-                )
-        )
+        if (dark) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF2F6BEA).copy(alpha = 0.10f), Color.Transparent)
+                        )
+                    )
+            )
+        }
         content()
     }
 }
@@ -173,24 +147,19 @@ fun AppBackground(content: @Composable BoxScope.() -> Unit) {
 fun GlassCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: Int = 18,
+    padding: Int = 14,
+    containerColor: Color? = null,
+    outlineColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(22.dp)
-    val fillTop = if (dark) CardNavy.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.82f)
-    val fillBottom = if (dark) CardNavyDeep.copy(alpha = 0.94f) else Color.White.copy(alpha = 0.62f)
-    val borderColor = if (dark) Color.White.copy(alpha = 0.11f) else Color.White
+    val shape = RoundedCornerShape(12.dp)
+    val fill = containerColor ?: if (dark) scheme.surface else Color.White
+    val borderColor = outlineColor ?: if (dark) scheme.outline else Color(0xFFE2E6ED)
     val base = modifier
-        .shadow(
-            elevation = if (dark) 8.dp else 14.dp,
-            shape = shape,
-            ambientColor = scheme.primary.copy(alpha = if (dark) 0.18f else 0.18f),
-            spotColor = scheme.primary.copy(alpha = if (dark) 0.12f else 0.12f)
-        )
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
+        .background(fill)
         .border(BorderStroke(1.dp, borderColor), shape)
     Column(
         modifier = if (onClick != null) base.clickable { onClick() } else base,
@@ -217,20 +186,25 @@ fun AppScaffold(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .height(52.dp)
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             } else if (leading != null) {
-                Box(Modifier.padding(start = 12.dp, end = 10.dp)) { leading() }
+                Box(Modifier.padding(start = 8.dp, end = 8.dp)) { leading() }
             }
             Column(
                 Modifier
                     .weight(1f)
-                    .padding(start = if (onBack != null || leading != null) 0.dp else 14.dp)
+                    .padding(start = if (onBack != null || leading != null) 2.dp else 14.dp)
             ) {
                 Text(
                     title,
@@ -241,7 +215,7 @@ fun AppScaffold(
                 if (subtitle != null) {
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -256,7 +230,7 @@ fun AppScaffold(
 
 @Composable
 fun ScreenScroll(
-    padding: Int = 16,
+    padding: Int = 14,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -264,8 +238,8 @@ fun ScreenScroll(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = padding.dp)
-            .padding(top = 6.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content
     )
 }
@@ -277,10 +251,9 @@ fun SectionTitle(text: String, trailing: String? = null, modifier: Modifier = Mo
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            letterSpacing = 1.2.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         if (trailing != null) {
@@ -296,13 +269,13 @@ fun SectionTitle(text: String, trailing: String? = null, modifier: Modifier = Mo
 @Composable
 fun StatusPill(text: String, tone: Tone, modifier: Modifier = Modifier) {
     val (container, content) = toneColors(tone)
-    Surface(color = container, shape = RoundedCornerShape(9.dp), modifier = modifier) {
+    Surface(color = container, shape = RoundedCornerShape(6.dp), modifier = modifier) {
         Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Box(Modifier.size(6.dp).background(content, CircleShape))
+            Box(Modifier.size(5.dp).background(content, CircleShape))
             Text(text, style = MaterialTheme.typography.labelMedium, color = content)
         }
     }
@@ -322,8 +295,8 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().height(50.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.fillMaxWidth().height(44.dp),
+        shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = Color.White,
@@ -333,13 +306,13 @@ fun PrimaryButton(
     ) {
         if (loading) {
             CircularProgressIndicator(
-                Modifier.size(18.dp),
+                Modifier.size(16.dp),
                 strokeWidth = 2.dp,
                 color = Color.White
             )
             Spacer(Modifier.width(10.dp))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -358,16 +331,16 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(48.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (dark) 0.9f else 0.55f)),
+        modifier = modifier.fillMaxWidth().height(44.dp),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (dark) Color.White.copy(alpha = 0.055f) else Color.Transparent,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface
         )
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
@@ -389,9 +362,9 @@ fun InfoBanner(
         Tone.ERROR -> Icons.Outlined.ErrorOutline
         else -> Icons.Outlined.Info
     }
-    Surface(color = container, shape = RoundedCornerShape(18.dp), modifier = modifier.fillMaxWidth()) {
+    Surface(color = container, shape = RoundedCornerShape(10.dp), modifier = modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(resolved, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
@@ -554,6 +527,56 @@ fun LabeledTextField(
 }
 
 @Composable
+fun SelectRow(
+    label: String,
+    value: String,
+    options: List<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clickable(enabled = enabled) { expanded = true },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun Stepper(
     label: String,
     value: Int,
@@ -666,7 +689,7 @@ fun ConfirmDialog(
 fun DividerLine(modifier: Modifier = Modifier) {
     HorizontalDivider(
         modifier = modifier.padding(vertical = 6.dp),
-        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        color = MaterialTheme.colorScheme.outline
     )
 }
 
@@ -693,8 +716,7 @@ fun IconTile(
     Box(
         modifier
             .size(size.dp)
-            .background(tint.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
-            .border(1.dp, tint.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
+            .background(tint.copy(alpha = 0.13f), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.5f).dp))
@@ -710,23 +732,26 @@ fun ActionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    GlassCard(modifier = modifier, onClick = onClick, padding = 14) {
-        IconTile(icon, accent, size = 40)
-        Spacer(Modifier.height(12.dp))
+    GlassCard(modifier = modifier, onClick = onClick, padding = 12) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            lineHeight = 17.sp
         )
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -740,9 +765,8 @@ fun StatBox(
 ) {
     Column(
         modifier
-            .background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(14.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
@@ -772,8 +796,9 @@ fun PillTabs(
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-            .padding(4.dp),
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+            .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         labels.forEachIndexed { index, label ->
@@ -783,10 +808,10 @@ fun PillTabs(
                     .weight(1f)
                     .background(
                         if (selected) ActionBlue else Color.Transparent,
-                        RoundedCornerShape(9.dp)
+                        RoundedCornerShape(7.dp)
                     )
                     .clickable { onSelect(index) }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

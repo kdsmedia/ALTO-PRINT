@@ -19,60 +19,72 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-val BrandBlue = Color(0xFF1259C3)
-val BrandCyan = Color(0xFF00A7C4)
-val BrandDeep = Color(0xFF05121F)
+val BrandBlue = Color(0xFF2F6BEA)
+val BrandCyan = Color(0xFF4DA3FF)
+val BrandDeep = Color(0xFF090D14)
 
-val ActionBlue = Color(0xFF2F6FE4)
-val AccentCyan = Color(0xFF4CC9F0)
-val ConnectedGreen = Color(0xFF57D9A3)
-val CardNavy = Color(0xFF0A1B2E)
-val CardNavyDeep = Color(0xFF071726)
+val ActionBlue = Color(0xFF2F6BEA)
+val AccentCyan = Color(0xFF4DA3FF)
+val ConnectedGreen = Color(0xFF35D07F)
+val CardNavy = Color(0xFF141922)
+val CardNavyDeep = Color(0xFF10151D)
+
+val AppInk = Color(0xFF090D14)
+val AppCard = Color(0xFF141922)
+val AppCardRaised = Color(0xFF1A202B)
+val AppBorder = Color(0xFF252C38)
+val AppText = Color(0xFFF2F5FA)
+val AppTextMuted = Color(0xFF8E98A8)
+val AppTextDim = Color(0xFF626C7C)
+val AppBlue = Color(0xFF2F6BEA)
+val AppGreen = Color(0xFF35D07F)
+val AppRed = Color(0xFFFF5D62)
+val AppYellow = Color(0xFFF0B94C)
 
 private val LightColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9E7FF),
-    onPrimaryContainer = Color(0xFF001B3D),
-    secondary = Color(0xFF007F96),
+    primaryContainer = Color(0xFFDCE8FF),
+    onPrimaryContainer = Color(0xFF092A5E),
+    secondary = Color(0xFF0B7A8C),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFB9ECF7),
-    onSecondaryContainer = Color(0xFF001F26),
+    secondaryContainer = Color(0xFFC7F1F7),
+    onSecondaryContainer = Color(0xFF002028),
     tertiary = Color(0xFF6B4EFF),
     onTertiary = Color.White,
-    background = Color(0xFFF1F5FB),
-    onBackground = Color(0xFF0C1A2B),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0C1A2B),
-    surfaceVariant = Color(0xFFE2EAF6),
-    onSurfaceVariant = Color(0xFF44576E),
-    outline = Color(0xFF9AAFC8),
-    error = Color(0xFFB3261E),
+    background = Color(0xFFF3F5F9),
+    onBackground = Color(0xFF101217),
+    surface = Color.White,
+    onSurface = Color(0xFF101217),
+    surfaceVariant = Color(0xFFE9ECF2),
+    onSurfaceVariant = Color(0xFF525A67),
+    outline = Color(0xFFB9C0CB),
+    error = Color(0xFFC62828),
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF7CC7F7),
-    onPrimary = Color(0xFF04202F),
-    primaryContainer = Color(0xFF123A5A),
-    onPrimaryContainer = Color(0xFFD6F1FF),
-    secondary = ConnectedGreen,
-    onSecondary = Color(0xFF052018),
-    secondaryContainer = Color(0xFF0F3B2C),
-    onSecondaryContainer = Color(0xFFB6F7DB),
-    tertiary = Color(0xFFC0B3FF),
-    onTertiary = Color(0xFF2A1A6E),
-    background = BrandDeep,
-    onBackground = Color(0xFFE5EFFC),
-    surface = CardNavy,
-    onSurface = Color(0xFFE5EFFC),
-    surfaceVariant = Color(0xFF102840),
-    onSurfaceVariant = Color(0xFFA9C0D8),
-    outline = Color(0xFF27445F),
-    error = Color(0xFFFF9B95),
-    onError = Color(0xFF3B0503),
-    errorContainer = Color(0xFF4A1210)
+    primary = AppBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1C2C4A),
+    onPrimaryContainer = Color(0xFFDCE8FF),
+    secondary = AppGreen,
+    onSecondary = Color(0xFF04140C),
+    secondaryContainer = Color(0xFF123326),
+    onSecondaryContainer = Color(0xFFB8F5D5),
+    tertiary = Color(0xFFB7A6FF),
+    onTertiary = Color(0xFF201456),
+    background = AppInk,
+    onBackground = AppText,
+    surface = AppCard,
+    onSurface = AppText,
+    surfaceVariant = AppCardRaised,
+    onSurfaceVariant = AppTextMuted,
+    outline = AppBorder,
+    error = AppRed,
+    onError = Color(0xFF2B090A),
+    errorContainer = Color(0xFF3A1415)
 )
 
 private val AltoprintTypography = Typography(
@@ -90,40 +102,40 @@ private val AltoprintTypography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp, lineHeight = 25.sp
+        fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp, lineHeight = 22.sp
+        fontSize = 14.sp, lineHeight = 19.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 16.sp, lineHeight = 23.sp
+        fontSize = 14.sp, lineHeight = 20.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 20.sp
+        fontSize = 12.5.sp, lineHeight = 18.sp
     ),
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 12.5.sp, lineHeight = 17.sp
+        fontSize = 11.sp, lineHeight = 15.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp
+        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp
+        fontSize = 10.5.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp
     )
 )
 
 private val AltoprintShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 @Composable

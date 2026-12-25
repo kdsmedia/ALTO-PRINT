@@ -1,11 +1,13 @@
 package com.altomedia.altoprint.di
 
 import android.content.Context
+import com.altomedia.altoprint.BuildConfig
 import com.altomedia.altoprint.data.db.AppDatabase
 import com.altomedia.altoprint.data.repo.PrintRepository
 import com.altomedia.altoprint.data.settings.SettingsRepository
 import com.altomedia.altoprint.files.AppFileStore
 import com.altomedia.altoprint.image.ImageEngine
+import com.altomedia.altoprint.ota.UpdateManager
 import com.altomedia.altoprint.ota.UpdateRepository
 import com.altomedia.altoprint.pdf.PdfBuilder
 import com.altomedia.altoprint.print.EscprUsbPrinterBackend
@@ -29,5 +31,12 @@ class AppContainer(context: Context) {
         PrintJobManager(appContext, printRepository, printerBackend, usb)
     val fileStore: AppFileStore = AppFileStore(appContext)
     val updateRepository: UpdateRepository = UpdateRepository(appContext)
+    val updateManager: UpdateManager = UpdateManager(
+        context = appContext,
+        repository = updateRepository,
+        settings = settings,
+        currentVersionCode = BuildConfig.VERSION_CODE,
+        currentVersionName = BuildConfig.VERSION_NAME
+    )
     val scannerBackend: ScannerBackend = EscI2ScannerBackend()
 }

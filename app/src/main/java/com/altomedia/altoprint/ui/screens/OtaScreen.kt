@@ -1,5 +1,9 @@
 package com.altomedia.altoprint.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -30,29 +37,26 @@ import com.altomedia.altoprint.BuildConfig
 import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.core.util.formatDateTime
 import com.altomedia.altoprint.data.settings.AppSettings
-import com.altomedia.altoprint.ota.DownloadResult
+import com.altomedia.altoprint.ota.DownloadState
 import com.altomedia.altoprint.ota.InstallResult
 import com.altomedia.altoprint.ota.SignatureResult
 import com.altomedia.altoprint.ota.UpdateCheck
 import com.altomedia.altoprint.ota.UpdateInfo
+import com.altomedia.altoprint.ota.UpdateNotifier
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.LabeledTextField
-import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
-import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
+import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
-import com.altomedia.altoprint.ui.theme.AccentCyan
-import kotlinx.coroutines.Dispatchers
+import com.altomedia.altoprint.ui.theme.AppGreen
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 fun OtaScreen(onBack: () -> Unit) {
@@ -60,220 +64,218 @@ fun OtaScreen(onBack: () -> Unit) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val checkState by container.updateManager.checkState.collectAsStateWithLifecycle()
+    val checking by container.updateManager.checking.collectAsStateWithLifecycle()
+    val downloadState by container.updateManager.downloadState.collectAsStateWithLifecycle()
 
     var url by remember { mutableStateOf("") }
-    var checking by remember { mutableStateOf(false) }
-    var checkResult by remember { mutableStateOf<UpdateCheck?>(null) }
-    var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0f) }
-    var downloaded by remember { mutableStateOf<File?>(null) }
-    var signature by remember { mutableStateOf<SignatureResult?>(null) }
+    var advanced by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf<String?>(null) }
     var pendingPermission by remember { mutableStateOf<android.content.Intent?>(null) }
-    var advanced by remember { mutableStateOf(false) }
 
     LaunchedEffect(settings.manifestUrl) {
         if (url.isBlank()) url = settings.manifestUrl
     }
 
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        installMessage = if (granted) {
+            container.updateManager.notifyCurrent()
+            "Notifikasi pembaruan diaktifkan."
+        } else {
+            "Izin notifikasi ditolak. Pembaruan tetap dapat diperiksa manual."
+        }
+    }
+
     fun startCheck() {
-        if (url.isBlank()) return
+        val target = url.trim()
+        if (!target.startsWith("https://")) {
+            installMessage = "URL manifest harus diawali https://"
+            return
+        }
+        installMessage = null
+        pendingPermission = null
         scope.launch {
-            checking = true
-            checkResult = null
-            downloaded = null
-            signature = null
-            installMessage = null
-            pendingPermission = null
-            container.settings.setManifestUrl(url.trim())
-            checkResult = context.let {
-                withContext(Dispatchers.IO) {
-                    container.updateRepository.check(url.trim(), BuildConfig.VERSION_CODE)
-                }
-            }
-            container.settings.markChecked(System.currentTimeMillis())
-            checking = false
+            container.settings.setManifestUrl(target)
+            container.updateManager.checkNow(manual = true)
         }
     }
 
-    fun download(info: UpdateInfo) {
-        scope.launch {
-            downloading = true
-            progress = 0f
-            signature = null
-            installMessage = null
-            val result = withContext(Dispatchers.IO) {
-                container.updateRepository.download(info.manifest) { p -> progress = p }
+    fun install(file: java.io.File) {
+        when (val result = container.updateRepository.install(file)) {
+            is InstallResult.Started -> installMessage = "Installer dibuka. Ikuti petunjuk di layar."
+            is InstallResult.NeedsPermission -> {
+                pendingPermission = result.settingsIntent
+                installMessage = "Izinkan pemasangan dari sumber ini, lalu tekan Pasang Pembaruan lagi."
             }
-            when (result) {
-                is DownloadResult.Success -> {
-                    downloaded = result.file
-                    signature = withContext(Dispatchers.IO) {
-                        container.updateRepository.verifySignature(result.file)
-                    }
-                }
-                is DownloadResult.Failed -> installMessage = result.message
-            }
-            downloading = false
+            is InstallResult.Failed -> installMessage = result.message
         }
     }
 
-    val available = checkResult as? UpdateCheck.Available
-    AppScaffold(title = "Pembaruan Aplikasi", subtitle = "OTA langsung (APK)", onBack = onBack) {
+    val available = checkState as? UpdateCheck.Available
+    val info = available?.info
+    val manifest = info?.manifest
+    val downloading = downloadState as? DownloadState.Downloading
+    val downloaded = downloadState as? DownloadState.Downloaded
+    val downloadFailed = downloadState as? DownloadState.Failed
+
+    val statusText = when {
+        checking -> "Memeriksa pembaruan..."
+        downloading != null -> downloading.progress?.let {
+            "Mengunduh pembaruan... ${(it * 100).toInt()}%"
+        } ?: "Mengunduh pembaruan..."
+        downloaded != null -> "Unduhan selesai dan hash cocok."
+        downloadFailed != null -> downloadFailed.message
+        checkState is UpdateCheck.UpToDate -> "Aplikasi sudah menggunakan versi terbaru."
+        checkState is UpdateCheck.Failed -> "Pemeriksaan gagal: ${(checkState as UpdateCheck.Failed).message}"
+        available != null -> "Versi baru tersedia."
+        else -> "Belum memeriksa pembaruan."
+    }
+
+    AppScaffold(title = "Pembaruan Aplikasi", onBack = onBack) {
         ScreenScroll {
-            GlassCard {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    IconTile(Icons.Outlined.CloudDownload, AccentCyan, size = 46)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Pembaruan Aplikasi", style = MaterialTheme.typography.titleMedium)
+            GlassCard(padding = 14) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            "v${BuildConfig.VERSION_NAME}" +
-                                (available?.let { "  →  v${it.info.manifest.versionName}" } ?: ""),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            if (available == null) "Periksa ketersediaan pembaruan terbaru"
-                            else "Versi baru siap diunduh",
-                            style = MaterialTheme.typography.bodySmall,
+                            "Versi Terpasang",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "v${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            if (manifest != null) {
+                                Text(
+                                    "  →  v${manifest.versionName}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
                     StatusPill(
-                        if (available == null) "Cek" else "Baru",
-                        if (available == null) Tone.NEUTRAL else Tone.INFO
+                        when {
+                            info?.isMandatory == true -> "Update Wajib"
+                            available != null -> "Opsional"
+                            checkState is UpdateCheck.UpToDate -> "Terbaru"
+                            else -> "Cek"
+                        },
+                        when {
+                            info?.isMandatory == true -> Tone.WARNING
+                            available != null -> Tone.INFO
+                            checkState is UpdateCheck.UpToDate -> Tone.SUCCESS
+                            else -> Tone.NEUTRAL
+                        }
+                    )
+                }
+                if (manifest != null) {
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        manifest.description.ifBlank { "Pembaruan aplikasi AltoPrint." },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            GlassCard {
-                SectionTitle("Versi terpasang")
-                KeyValueRow("Nama", "AltoPrint")
-                KeyValueRow("Versi", BuildConfig.VERSION_NAME)
-                KeyValueRow("Version code", BuildConfig.VERSION_CODE.toString())
-                KeyValueRow("Build type", BuildConfig.BUILD_TYPE)
-                KeyValueRow(
-                    "Pemeriksaan terakhir",
-                    if (settings.lastUpdateCheck == 0L) "Belum pernah"
-                    else formatDateTime(settings.lastUpdateCheck)
+            if (info?.isMandatory == true) {
+                InfoBanner(
+                    title = "Pembaruan wajib",
+                    text = "Versi minimum yang didukung adalah ${manifest?.minimumVersionCode}. " +
+                        "Perbarui aplikasi untuk melanjutkan penggunaan fitur utama.",
+                    tone = Tone.WARNING
                 )
             }
 
-            PrimaryButton("Periksa Pembaruan", icon = Icons.Outlined.Refresh, loading = checking) { startCheck() }
-            SecondaryButton(
-                if (advanced) "Sembunyikan pengaturan manifest" else "Pengaturan manifest"
-            ) { advanced = !advanced }
-            if (advanced) {
-                LabeledTextField(
-                    label = "URL manifest (HTTPS)",
-                    value = url,
-                    onValueChange = { url = it },
-                    supporting = "Contoh: https://.../ota/manifest.json"
-                )
-            }
-
-            when (val result = checkResult) {
-                null -> Unit
-                is UpdateCheck.UpToDate -> InfoBanner(
-                    title = "Aplikasi sudah terbaru",
-                    text = "Tidak ada versi lebih baru pada manifest.",
-                    tone = Tone.SUCCESS
-                )
-                is UpdateCheck.Failed -> InfoBanner(
-                    title = "Pemeriksaan gagal",
-                    text = result.message,
-                    tone = Tone.ERROR
-                )
-                is UpdateCheck.Available -> {
-                    val info = result.info
-                    GlassCard {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    "Versi ${info.manifest.versionName}",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                                Text(
-                                    "versionCode ${info.manifest.versionCode}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            StatusPill(
-                                if (info.isMandatory) "Wajib" else "Tersedia",
-                                if (info.isMandatory) Tone.WARNING else Tone.INFO
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        KeyValueRow("Ukuran", formatBytes(info.manifest.sizeBytes))
-                        KeyValueRow("Dirilis", info.manifest.releasedAt ?: "Tidak dicantumkan")
-                        KeyValueRow("SHA-256", info.manifest.sha256.take(24) + "…")
-                        if (info.manifest.changelog.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            SectionTitle("Changelog")
-                            Text(
-                                info.manifest.changelog,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        PrimaryButton(
-                            "Unduh paket",
-                            icon = Icons.Outlined.CloudDownload,
-                            loading = downloading,
-                            enabled = !downloading
-                        ) { download(info) }
-                        if (downloading) {
-                            Spacer(Modifier.height(10.dp))
-                            LinearProgressIndicator(
-                                progress = progress.coerceIn(0f, 1f),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                "Mengunduh ${(progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
+            GlassCard(padding = 14) {
+                SectionTitle("Changelog")
+                if (manifest == null) {
+                    Text(
+                        "Belum ada data pembaruan. Tekan Periksa Pembaruan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (manifest.changelog.isEmpty()) {
+                    Text(
+                        manifest.description.ifBlank { "Perbaikan dan peningkatan." },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    manifest.changelog.forEach { item ->
+                        Text(
+                            "• $item",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 1.dp)
+                        )
                     }
+                }
+                if (manifest != null) {
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    Spacer(Modifier.height(6.dp))
+                    if (manifest.sizeBytes > 0) KeyValueRow("Ukuran", formatBytes(manifest.sizeBytes))
+                    KeyValueRow("Tanggal rilis", manifest.releaseDate ?: "Tidak dicantumkan")
+                    KeyValueRow(
+                        "Pemeriksaan terakhir",
+                        if (settings.lastUpdateCheck == 0L) "Belum pernah" else formatDateTime(settings.lastUpdateCheck)
+                    )
                 }
             }
 
-            val file = downloaded
-            if (file != null) {
-                GlassCard {
-                    SectionTitle("Verifikasi paket")
-                    KeyValueRow("Berkas", file.name)
-                    KeyValueRow("Ukuran", formatBytes(file.length()))
-                    when (val sig = signature) {
-                        is SignatureResult.Valid -> {
-                            InfoBanner(
-                                title = "Tanda tangan cocok",
-                                text = "Sertifikat paket sama dengan aplikasi terpasang.",
-                                tone = Tone.SUCCESS
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            PrimaryButton("Pasang pembaruan", icon = Icons.Outlined.SystemUpdate) {
-                                when (val install = container.updateRepository.install(file)) {
-                                    is InstallResult.Started -> installMessage = "Installer dibuka. Ikuti petunjuk di layar."
-                                    is InstallResult.NeedsPermission -> {
-                                        pendingPermission = install.settingsIntent
-                                        installMessage = "Izinkan pemasangan dari sumber ini, lalu coba lagi."
-                                    }
-                                    is InstallResult.Failed -> installMessage = install.message
-                                }
-                            }
-                        }
-                        is SignatureResult.Invalid -> InfoBanner(
-                            title = "Verifikasi gagal",
-                            text = sig.reason,
-                            tone = Tone.ERROR
-                        )
-                        null -> InfoBanner(
-                            text = "Menunggu verifikasi…",
-                            tone = Tone.NEUTRAL
-                        )
-                    }
+            Text(
+                statusText,
+                style = MaterialTheme.typography.bodySmall,
+                color = when {
+                    downloadFailed != null || checkState is UpdateCheck.Failed ->
+                        MaterialTheme.colorScheme.error
+                    downloaded != null -> AppGreen
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+
+            if (downloading != null) {
+                val progress = downloading.progress
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = progress.coerceIn(0f, 1f),
+                        modifier = Modifier.fillMaxWidth().height(8.dp)
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(8.dp))
+                }
+            }
+
+            if (downloaded != null && downloaded.signature is SignatureResult.Valid) {
+                PrimaryButton("Pasang Sekarang", icon = Icons.Outlined.SystemUpdate) {
+                    install(downloaded.file)
+                }
+            } else if (available != null && downloading == null) {
+                PrimaryButton("Pasang Sekarang", icon = Icons.Outlined.CloudDownload) {
+                    container.updateManager.download(info!!)
+                }
+            }
+
+            SecondaryButton("Periksa Pembaruan", icon = Icons.Outlined.Refresh, enabled = !checking) {
+                startCheck()
+            }
+
+            if (downloadFailed != null && info != null) {
+                SecondaryButton("Coba Lagi", icon = Icons.Outlined.Refresh) {
+                    container.updateManager.download(info)
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !UpdateNotifier.canNotify(context)) {
+                SecondaryButton("Aktifkan Notifikasi", icon = Icons.Outlined.Notifications) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
 
@@ -286,22 +288,30 @@ fun OtaScreen(onBack: () -> Unit) {
                 InfoBanner(text = installMessage!!, tone = Tone.INFO)
             }
 
-            InfoBanner(
-                title = "Keamanan OTA",
-                text = "Unduhan wajib HTTPS, ukuran dan SHA-256 diperiksa, dan sertifikat APK harus sama " +
-                    "dengan aplikasi terpasang. Tidak ada pemasangan senyap. Jika paket tidak cocok, " +
-                    "aplikasi menolak melanjutkan.",
-                tone = Tone.NEUTRAL,
-                icon = Icons.Outlined.Security
-            )
-            Text(
-                "Catatan: URL manifest bawaan menunjuk ke repositori proyek. Ganti dengan URL rilis Anda " +
-                    "dan tandatangani APK dengan keystore ALTOMEDIA.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            SecondaryButton(if (advanced) "Sembunyikan detail" else "Detail & keamanan") { advanced = !advanced }
+            if (advanced) {
+                GlassCard {
+                    SectionTitle("Keamanan OTA")
+                    Text(
+                        "Manifest dan APK wajib HTTPS. APK hanya diterima dari folder ALTOMEDIA repositori ini. " +
+                            "Ukuran dan SHA-256 diperiksa, lalu sertifikat APK dibandingkan dengan aplikasi terpasang.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    KeyValueRow("SHA-256", manifest?.sha256?.take(24)?.plus("…") ?: "-")
+                    LabeledTextField(
+                        label = "URL version.json (HTTPS)",
+                        value = url,
+                        onValueChange = { url = it },
+                        supporting = "Bawaan: ALTOMEDIA/version.json pada repositori ALTO-PRINT."
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    SecondaryButton("Simpan URL & Periksa") { startCheck() }
+                }
+            }
+
             SecondaryButton("Nanti") { onBack() }
-            Spacer(Modifier.height(6.dp))
         }
     }
 }

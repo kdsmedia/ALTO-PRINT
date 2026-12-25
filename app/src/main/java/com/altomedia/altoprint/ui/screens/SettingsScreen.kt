@@ -104,7 +104,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
     }
 
-    AppScaffold(title = "Pengaturan", subtitle = "AltoPrint", onBack = onBack) {
+    AppScaffold(title = "Pengaturan Aplikasi", onBack = onBack) {
         ScreenScroll {
             PillTabs(
                 labels = listOf("Tema", "Data", "Tentang"),
@@ -112,7 +112,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 onSelect = { tab = it }
             )
             if (tab == 0) {
-            SectionTitle("Tampilan")
+            SectionTitle("Tema")
             GlassCard {
                 Text("Tema aplikasi", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
@@ -239,26 +239,37 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
 
             }
             if (tab == 2) {
-            SectionTitle("Tentang & kebijakan")
-            GlassCard(padding = 12) {
-                NavigationRow("Tentang AltoPrint", "Identitas, kompatibilitas, lisensi", Icons.Outlined.Info) { onNavigate("about") }
-                NavigationRow("Kebijakan Privasi", "Data lokal, izin, penghapusan", Icons.Outlined.PrivacyTip) { onNavigate("privacy") }
-                NavigationRow("Disclaimer", "Batas tanggung jawab", Icons.Outlined.Policy) { onNavigate("disclaimer") }
-                NavigationRow("Hubungi Admin", "Kontak dukungan", Icons.Outlined.ContactSupport) { onNavigate("contact") }
-                NavigationRow("Beri Rating", "Play Store", Icons.Outlined.Star) {
-                    openPlayStore(context)
+            GlassCard(padding = 14) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+                            .padding(10.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(Modifier.height(0.dp))
+                    Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                        Text("Tentang ALTOPRINT", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "v${BuildConfig.VERSION_NAME} · ALTOMEDIA INDONESIA",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
-            GlassCard {
-                SectionTitle("Versi build aplikasi")
-                KeyValueRow("Nama aplikasi", "AltoPrint")
-                KeyValueRow("Package", BuildConfig.APPLICATION_ID)
-                KeyValueRow("Versi", BuildConfig.VERSION_NAME)
-                KeyValueRow("Version code", BuildConfig.VERSION_CODE.toString())
-                KeyValueRow("Build type", BuildConfig.BUILD_TYPE)
-                KeyValueRow("Android minimum", "8.0 (API 26)")
-                KeyValueRow("Pengembang", "ALTOMEDIA INDONESIA")
+            GlassCard(padding = 4) {
+                NavigationRow("Privacy Policy", "Data lokal, izin, penghapusan", Icons.Outlined.PrivacyTip) { onNavigate("privacy") }
+                NavigationRow("Lisensi", "Lisensi open source dan NOTICE", Icons.Outlined.Policy) { onNavigate("about") }
+                NavigationRow("Syarat & Ketentuan", "Batas tanggung jawab penggunaan", Icons.Outlined.Info) { onNavigate("disclaimer") }
+                NavigationRow("Versi", "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Outlined.Info) { onNavigate("ota") }
+                NavigationRow("Beri Rating", "Play Store", Icons.Outlined.Star) { openPlayStore(context) }
             }
 
             }

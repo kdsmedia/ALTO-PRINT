@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.1` (versionCode 2), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.2` (versionCode 3), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -33,8 +33,9 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 - Copy releases to `ALTOMEDIA/apk/` and `ALTOMEDIA/aab/`
 - Update `ALTOMEDIA/CHECKSUMS.txt`
-- After replacing the APK, update `ota/manifest.json` `sizeBytes` and `sha256`
-  (manifest hash must match the published artifact).
+- Publish `ALTOMEDIA/version.json` with `version_code`, `apk_file`, `apk_url`, `sha256`,
+  and `size_bytes`. Keep `ota/manifest.json` in sync for compatibility.
+- OTA uses DownloadManager; hash and signing certificate must match the installed app.
 
 ## Architecture notes
 
@@ -54,8 +55,9 @@ hardware behavior must be validated per `docs/HARDWARE_TEST_PLAN.md`.
 ## Conventions
 
 - Indonesian UI copy, English code identifiers.
-- Compose glass components live in `ui/components/Components.kt`.
-- UI style: dark navy glass, blue/cyan accents, rounded cards, compact uppercase
-  section labels, icon tiles, status pills. Keep Indonesian copy.
+- Shared Compose components live in `ui/components/Components.kt`.
+- UI style: navy-charcoal dark surfaces, thin borders, blue accent, compact rows,
+  white document previews, minimal glass/elevation. Follow the ALTOPRINT showcase
+  reference for screen composition. Keep existing Indonesian copy.
 - Screens must never show fake USB/scan/print results; disabled states are preferred.
 - Do not reintroduce copyrighted/GPL driver code.

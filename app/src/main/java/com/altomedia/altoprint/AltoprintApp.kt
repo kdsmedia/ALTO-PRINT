@@ -17,6 +17,7 @@ class AltoprintApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.usb.start()
+        container.updateManager.start()
         appScope.launch { container.printRepository.resetInterrupted() }
     }
 }

@@ -2,7 +2,7 @@
 
 Aplikasi Android pencetakan dan utilitas dokumen dari **ALTOMEDIA INDONESIA**.
 Fokus utama: mencetak dan memindai pada **Epson EcoTank L3210 melalui USB OTG**,
-dengan UI Compose bergaya *Premium 3D Glass*.
+dengan UI Compose gelap navy yang mengikuti referensi desain ALTOPRINT.
 
 ## Identitas
 
@@ -10,7 +10,7 @@ dengan UI Compose bergaya *Premium 3D Glass*.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.1 (versionCode 2) |
+| Versi | 1.0.2 (versionCode 3) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |
@@ -35,7 +35,8 @@ Lihat `ALTOMEDIA/README.md` untuk peringatan keamanan.
 - Editor gambar (rotasi, crop, brightness, contrast, grayscale, threshold)
 - Manajemen berkas (buka, bagikan, ubah nama, hapus)
 - Diagnostik printer USB (identitas, port status, log)
-- Pembaruan aplikasi OTA: HTTPS, SHA-256, verifikasi sertifikat, installer sistem
+- Pembaruan aplikasi OTA: `ALTOMEDIA/version.json`, DownloadManager, SHA-256,
+  verifikasi sertifikat, FileProvider, dan installer sistem
 - Tentang, kebijakan privasi, disclaimer, kontak, rating Play Store, versi build
 
 ## Status perangkat keras (jujur)
@@ -74,7 +75,7 @@ Salin ke folder `ALTOMEDIA/apk` dan `ALTOMEDIA/aab` (lihat `ALTOMEDIA/README.md`
 ```
 
 Tes mencakup pemilihan halaman PDF, validasi barcode/QR, validasi pengaturan
-cetak, parser manifest OTA, dan framing encoder ESC/P-R.
+cetak, parser `version.json` OTA, dan framing encoder ESC/P-R.
 
 ## Struktur utama
 
@@ -90,10 +91,10 @@ app/src/main/java/com/altomedia/altoprint/
   codes              QR/barcode
   files              penyimpanan & SAF
   ota                manifest, unduh, verifikasi, installer
-  ui                 tema glass, komponen, layar, navigasi
+  ui                 tema gelap navy, komponen, layar, navigasi
 ALTOMEDIA            artefak rilis & keystore
 docs                 protokol, rencana uji perangkat keras, keamanan
-ota                  contoh manifest pembaruan
+ota                  salinan version.json untuk kompatibilitas
 ```
 
 ## Privasi

@@ -3,7 +3,7 @@ package com.altomedia.altoprint.data.settings
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultFolderUri: String? = null,
     val historyRetentionDays: Int = 90,
     val autoCheckUpdates: Boolean = true,
@@ -13,6 +13,6 @@ data class AppSettings(
 ) {
     companion object {
         const val DEFAULT_MANIFEST_URL =
-            "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ota/manifest.json"
+            "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/version.json"
     }
 }
