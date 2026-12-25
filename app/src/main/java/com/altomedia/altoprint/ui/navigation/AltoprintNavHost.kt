@@ -165,6 +165,6 @@ fun AltoprintNavHost() {
         }
     }
     if (backStackEntry?.destination?.route != Routes.OTA) {
-        UpdatePromptHost(onOpenOta = { nav.navigate(Routes.OTA) })
+        UpdatePromptHost()
     }
 }

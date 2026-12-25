@@ -1,21 +1,21 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.11",
-  "version_code": 12,
+  "version_name": "1.0.12",
+  "version_code": 13,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.11-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.11-release.apk",
-  "sha256": "fd83e144b1b3b01b27f918e068420d8e4157020beda78860eb87e20ad7c6c002",
+  "apk_file": "AltoPrint-1.0.12-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.12-release.apk",
+  "sha256": "0f12d55675dd887960a3cc0ecacfaf2c55683ed1b4fee4615009f2456a2a1d8e",
   "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.11",
-  "description": "Perbaikan unduhan OTA yang berhenti di 0% dengan unduhan HTTPS langsung dan progres yang akurat.",
+  "title": "Pembaruan AltoPrint 1.0.12",
+  "description": "Popup pembaruan baru: progres unduhan, verifikasi, dan tombol pemasangan tampil langsung di popup modern tanpa berpindah halaman.",
   "changelog": [
-    "Unduhan OTA tidak lagi memakai DownloadManager.",
-    "APK diunduh langsung melalui HTTPS dengan progres persentase.",
-    "Batas waktu koneksi dan baca mencegah unduhan menggantung.",
-    "Ukuran, SHA-256, dan sertifikat APK tetap diverifikasi sebelum pemasangan.",
-    "Pesan kesalahan unduhan ditampilkan langsung di halaman OTA."
+    "Proses unduhan pembaruan tampil langsung di popup.",
+    "Popup tidak lagi membuka halaman OTA saat unduhan dimulai.",
+    "Progress bar premium dengan persentase dan ukuran berkas.",
+    "Popup menampilkan status verifikasi, berhasil, atau gagal.",
+    "Tombol Pasang Pembaruan tersedia langsung setelah unduhan selesai."
   ],
   "size_bytes": 12182319
 }

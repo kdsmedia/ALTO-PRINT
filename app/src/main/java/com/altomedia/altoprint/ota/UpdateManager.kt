@@ -120,7 +120,11 @@ class UpdateManager(
 
     fun download(info: UpdateInfo) {
         if (downloadJob?.isActive == true) return
-        if (_downloadState.value is DownloadState.Downloaded) return
+        val downloaded = _downloadState.value as? DownloadState.Downloaded
+        if (downloaded != null) {
+            if (downloaded.file.name == "altoprint-update-${info.manifest.versionCode}.apk") return
+            clearDownload()
+        }
         downloadJob = scope.launch {
             _downloadState.value = DownloadState.Downloading(0f)
             val result = repository.download(info.manifest) { progress ->
@@ -132,6 +136,7 @@ class UpdateManager(
                         is SignatureResult.Valid -> {
                             persistDownload(result.file, info.manifest)
                             _downloadState.value = DownloadState.Downloaded(result.file, signature)
+                            _dismissedVersion.value = 0
                         }
                         is SignatureResult.Invalid -> {
                             result.file.delete()
@@ -142,6 +147,7 @@ class UpdateManager(
                 }
                 is DownloadResult.Failed -> {
                     _downloadState.value = DownloadState.Failed(result.message)
+                    _dismissedVersion.value = 0
                 }
             }
         }

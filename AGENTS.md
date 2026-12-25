@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.11` (versionCode 12), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.12` (versionCode 13), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -38,6 +38,8 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,
   size, SHA-256, and signature checks. Do not reintroduce DownloadManager, which
   could sit at 0% on some devices.
+- The update popup owns the download, progress, verification, and install flow;
+  starting an update must not navigate away from the current screen.
 
 ## Artifacts
 
