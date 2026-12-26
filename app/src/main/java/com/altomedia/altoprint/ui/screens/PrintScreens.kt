@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Close
@@ -65,8 +68,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.outlined.Tune
 import coil.compose.AsyncImage
+import com.altomedia.altoprint.core.model.ColorMode
 import com.altomedia.altoprint.core.model.JobKind
+import com.altomedia.altoprint.core.model.PaperSize
 import com.altomedia.altoprint.core.model.Orientation
+import com.altomedia.altoprint.core.model.PrintQuality
 import com.altomedia.altoprint.core.model.PrintSettings
 import com.altomedia.altoprint.core.model.ScalingMode
 import com.altomedia.altoprint.di.PrintDraft
@@ -83,6 +89,7 @@ import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.StatusPill
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
@@ -741,13 +748,26 @@ fun DocumentPrintScreen(
     val mime = uri?.let { mimeOf(context, it) } ?: ""
     val isPdf = mime == "application/pdf"
     val kind = if (isPdf) JobKind.PDF else JobKind.DOCUMENT
+    val typeLabel = when {
+        isPdf -> "PDF"
+        mime.startsWith("image/") -> "Gambar"
+        mime == "text/plain" -> "Teks"
+        else -> "Dokumen"
+    }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked != null) {
             takePersistableRead(context, picked)
             uri = picked
+            selection = "all"
             error = null
         }
+    }
+    val launchPicker: () -> Unit = {
+        launcher.launch(
+            if (pdfOnly) arrayOf("application/pdf")
+            else arrayOf("application/pdf", "text/plain", "image/*")
+        )
     }
 
     LaunchedEffect(uri, settings, selection) {
@@ -785,58 +805,177 @@ fun DocumentPrintScreen(
 
     val blocking = settings.blockingErrors()
     val canPreview = uri != null && (pageCount ?: 0) > 0 && error == null && blocking.isEmpty()
+    val startPreview: () -> Unit = {
+        val picked = uri
+        val pages = pageCount
+        if (picked != null && pages != null) {
+            container.printDraft.set(
+                PrintDraft(
+                    title = displayName(context, picked),
+                    kind = kind,
+                    sourceUris = listOf(picked.toString()),
+                    pageSelection = if (isPdf) selection else null,
+                    pageCount = pages,
+                    settings = settings
+                )
+            )
+            onPreview()
+        }
+    }
 
     AppScaffold(
         title = if (pdfOnly) "Cetak PDF" else "Cetak Dokumen",
         subtitle = if (pdfOnly) "Pilih halaman PDF" else "PDF, teks, atau gambar",
-        onBack = onBack
+        onBack = onBack,
+        actions = {
+            if (uri != null) {
+                StatusPill(
+                    when {
+                        computing -> "Memeriksa"
+                        canPreview -> "Siap"
+                        else -> "Periksa"
+                    },
+                    when {
+                        computing -> Tone.INFO
+                        canPreview -> Tone.SUCCESS
+                        else -> Tone.WARNING
+                    }
+                )
+            }
+        }
     ) {
-        ScreenScroll {
-            GlassCard {
-                if (uri == null) {
-                    EmptyState(
-                        icon = if (pdfOnly) Icons.Outlined.PictureAsPdf else Icons.Outlined.Description,
-                        title = "Belum ada berkas",
-                        message = if (pdfOnly) "Pilih berkas PDF untuk dicetak."
-                        else "Pilih PDF, berkas teks, atau gambar dari penyimpanan.",
-                        actionLabel = "Pilih berkas",
-                        onAction = {
-                            launcher.launch(
-                                if (pdfOnly) arrayOf("application/pdf")
-                                else arrayOf("application/pdf", "text/plain", "image/*")
-                            )
-                        }
-                    )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            if (isPdf) Icons.Outlined.PictureAsPdf else Icons.Outlined.Description,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+        Box(Modifier.weight(1f)) {
+            ScreenScroll {
+                GlassCard(padding = 12) {
+                    if (uri == null) {
+                        EmptyState(
+                            icon = if (pdfOnly) Icons.Outlined.PictureAsPdf else Icons.Outlined.Description,
+                            title = "Belum ada berkas",
+                            message = if (pdfOnly) "Pilih berkas PDF untuk dicetak."
+                            else "Pilih PDF, berkas teks, atau gambar dari penyimpanan.",
+                            actionLabel = "Pilih berkas",
+                            onAction = { launchPicker() }
                         )
-                        Spacer(Modifier.size(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                displayName(context, uri!!),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                6.dp,
+                                Alignment.CenterHorizontally
                             )
-                            Text(
-                                buildString {
-                                    append(mime.ifBlank { "Tipe tidak diketahui" })
-                                    when {
-                                        computing -> append(" · menghitung halaman…")
-                                        pageCount != null -> append(" · $pageCount halaman")
-                                    }
+                        ) {
+                            StatusPill("PDF", Tone.NEUTRAL)
+                            StatusPill("TXT", Tone.NEUTRAL)
+                            if (!pdfOnly) StatusPill("Gambar", Tone.NEUTRAL)
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(
+                                if (isPdf) Icons.Outlined.PictureAsPdf else Icons.Outlined.Description,
+                                if (isPdf) AccentCyan else MaterialTheme.colorScheme.primary,
+                                size = 42
+                            )
+                            Spacer(Modifier.size(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    displayName(context, uri!!),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    StatusPill(typeLabel, Tone.NEUTRAL)
+                                    Text(
+                                        when {
+                                            computing -> "Menghitung halaman…"
+                                            pageCount != null -> "$pageCount halaman"
+                                            else -> "Belum siap"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SecondaryButton(
+                                if (pdfOnly) "Ganti PDF" else "Ganti berkas",
+                                modifier = Modifier.weight(1f),
+                                icon = Icons.Outlined.UploadFile,
+                                onClick = { launchPicker() }
+                            )
+                            IconAction3D(
+                                Icons.Outlined.Close,
+                                contentDescription = "Kosongkan pilihan berkas",
+                                onClick = {
+                                    uri = null
+                                    selection = "all"
+                                    pageCount = null
+                                    pdfTotal = null
+                                    error = null
+                                    advanced = false
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                size = 42.dp
                             )
                         }
                     }
-                    if (isPdf) {
-                        Spacer(Modifier.height(10.dp))
+                }
+
+                if (error != null) {
+                    InfoBanner(text = error!!, title = "Berkas bermasalah", tone = Tone.ERROR)
+                }
+
+                if (uri != null && isPdf) {
+                    val total = pdfTotal ?: 0
+                    GlassCard(padding = 12) {
+                        SectionTitle("Halaman PDF")
+                        Text(
+                            "Pilih cepat atau tulis rentang sendiri.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            PageRangeChip(
+                                "Semua",
+                                selected = selection.equals("all", ignoreCase = true),
+                                enabled = total > 0
+                            ) { selection = "all" }
+                            if (total >= 3) {
+                                PageRangeChip("1-3", selection == "1-3", enabled = true) {
+                                    selection = "1-3"
+                                }
+                            }
+                            if (total >= 5) {
+                                PageRangeChip("1-5", selection == "1-5", enabled = true) {
+                                    selection = "1-5"
+                                }
+                            }
+                            if (total > 1) {
+                                val odd = (1..total step 2).joinToString(",")
+                                PageRangeChip("Ganjil", selection == odd, enabled = true) {
+                                    selection = odd
+                                }
+                                val even = (2..total step 2).joinToString(",")
+                                PageRangeChip("Genap", selection == even, enabled = true) {
+                                    selection = even
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         LabeledTextField(
                             label = "Halaman yang dicetak",
                             value = selection,
@@ -845,76 +984,295 @@ fun DocumentPrintScreen(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Text
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    SecondaryButton(
-                        if (pdfOnly) "Ganti PDF" else "Ganti berkas",
-                        icon = Icons.Outlined.UploadFile
-                    ) {
-                        launcher.launch(
-                            if (pdfOnly) arrayOf("application/pdf")
-                            else arrayOf("application/pdf", "text/plain", "image/*")
+                }
+
+                if (uri != null && !isPdf && mime == "text/plain") {
+                    InfoBanner(
+                        text = "Teks akan dicetak dengan font monospace. Jumlah halaman dihitung dari ukuran kertas dan margin.",
+                        tone = Tone.INFO
+                    )
+                }
+
+                GlassCard(padding = 12) {
+                    SectionTitle("Pengaturan cepat")
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DocumentSettingTile(
+                            label = "Kertas",
+                            value = settings.paper.shortLabel(),
+                            icon = Icons.Outlined.Description,
+                            modifier = Modifier.weight(1f).height(80.dp),
+                            trailing = Icons.Outlined.SwapHoriz,
+                            onClick = {
+                                settings = settings.copy(paper = settings.paper.nextQuickPaper())
+                            }
+                        )
+                        DocumentSettingTile(
+                            label = "Salinan",
+                            value = settings.copies.toString(),
+                            icon = Icons.Outlined.ContentCopy,
+                            modifier = Modifier.weight(1f).height(80.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconAction3D(
+                                    Icons.Outlined.Remove,
+                                    contentDescription = "Kurangi salinan",
+                                    onClick = {
+                                        settings = settings.copy(
+                                            copies = (settings.copies - 1).coerceAtLeast(1)
+                                        )
+                                    },
+                                    size = 27.dp,
+                                    iconSize = 13.dp,
+                                    enabled = settings.copies > 1
+                                )
+                                Text(
+                                    settings.copies.toString(),
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                IconAction3D(
+                                    Icons.Outlined.Add,
+                                    contentDescription = "Tambah salinan",
+                                    onClick = {
+                                        settings = settings.copy(
+                                            copies = (settings.copies + 1).coerceAtMost(99)
+                                        )
+                                    },
+                                    size = 27.dp,
+                                    iconSize = 13.dp,
+                                    enabled = settings.copies < 99
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DocumentSettingTile(
+                            label = "Warna",
+                            value = settings.colorMode.label(),
+                            icon = Icons.Outlined.Palette,
+                            modifier = Modifier.weight(1f).height(80.dp),
+                            trailing = Icons.Outlined.SwapHoriz,
+                            onClick = {
+                                settings = settings.copy(
+                                    colorMode = settings.colorMode.nextQuick()
+                                )
+                            }
+                        )
+                        DocumentSettingTile(
+                            label = "Kualitas",
+                            value = settings.quality.label(),
+                            icon = Icons.Outlined.Tune,
+                            modifier = Modifier.weight(1f).height(80.dp),
+                            trailing = Icons.Outlined.SwapHoriz,
+                            onClick = {
+                                settings = settings.copy(
+                                    quality = settings.quality.nextQuick()
+                                )
+                            }
                         )
                     }
+                    Spacer(Modifier.height(8.dp))
+                    SecondaryButton(
+                        if (advanced) "Tutup pengaturan" else "Atur lengkap",
+                        icon = Icons.Outlined.Tune
+                    ) {
+                        advanced = !advanced
+                    }
+                    if (advanced) {
+                        Spacer(Modifier.height(10.dp))
+                        PrintSettingsPanel(settings = settings, onChange = { settings = it })
+                    }
                 }
-            }
 
-            if (error != null) {
-                InfoBanner(text = error!!, title = "Berkas bermasalah", tone = Tone.ERROR)
-            }
-            if (uri != null && !isPdf && mime == "text/plain") {
-                InfoBanner(
-                    text = "Teks akan dicetak dengan font monospace. Jumlah halaman dihitung dari ukuran kertas dan margin.",
-                    tone = Tone.INFO
-                )
-            }
-
-            GlassCard(padding = 12) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("Pengaturan cetak", modifier = Modifier.weight(1f))
-                    StatusPill(settings.paper.displayName, Tone.NEUTRAL)
+                if (blocking.isNotEmpty()) {
+                    InfoBanner(
+                        text = blocking.joinToString("\n"),
+                        title = "Pengaturan belum valid",
+                        tone = Tone.ERROR
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
+            }
+        }
+
+        if (uri != null) {
+            DocumentPrintBottomBar(
+                canPrint = canPreview,
+                computing = computing,
+                pageCount = pageCount,
+                copies = settings.copies,
+                onPrint = startPreview
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageRangeChip(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(9.dp)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
+        ),
+        shadowElevation = if (selected) 3.dp else 0.dp
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun DocumentSettingTile(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailing: ImageVector? = null,
+    content: (@Composable () -> Unit)? = null
+) {
+    GlassCard(modifier = modifier, onClick = onClick, padding = 10) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon, MaterialTheme.colorScheme.primary, size = 26)
+                Spacer(Modifier.size(6.dp))
                 Text(
-                    "${settings.copies} salinan · ${settings.colorMode.label()} · ${settings.quality.label()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.height(8.dp))
-                SecondaryButton(
-                    if (advanced) "Tutup pengaturan" else "Atur lengkap",
-                    icon = Icons.Outlined.Tune
-                ) {
-                    advanced = !advanced
-                }
-                if (advanced) {
-                    Spacer(Modifier.height(10.dp))
-                    PrintSettingsPanel(settings = settings, onChange = { settings = it })
-                }
-            }
-
-            if (blocking.isNotEmpty()) {
-                InfoBanner(text = blocking.joinToString("\n"), title = "Pengaturan belum valid", tone = Tone.ERROR)
-            }
-
-            PrimaryButton(
-                "Pratinjau & Cetak",
-                icon = Icons.Outlined.Print,
-                enabled = canPreview
-            ) {
-                val picked = uri ?: return@PrimaryButton
-                val pages = pageCount ?: return@PrimaryButton
-                container.printDraft.set(
-                    PrintDraft(
-                        title = displayName(context, picked),
-                        kind = kind,
-                        sourceUris = listOf(picked.toString()),
-                        pageSelection = if (isPdf) selection else null,
-                        pageCount = pages,
-                        settings = settings
+                if (trailing != null) {
+                    Icon(
+                        trailing,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
                     )
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            if (content != null) {
+                content()
+            } else {
+                Text(
+                    value,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                onPreview()
             }
         }
     }
+}
+
+@Composable
+private fun DocumentPrintBottomBar(
+    canPrint: Boolean,
+    computing: Boolean,
+    pageCount: Int?,
+    copies: Int,
+    onPrint: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 2.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        computing -> "Menyiapkan berkas"
+                        canPrint -> "Siap dicetak"
+                        else -> "Lengkapi berkas"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (canPrint) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Text(
+                    if (pageCount != null) "$pageCount halaman · $copies salinan"
+                    else "Pilih berkas terlebih dahulu",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            PrimaryButton(
+                if (computing) "Menyiapkan…" else "Pratinjau & Cetak",
+                modifier = Modifier.weight(1.2f),
+                icon = Icons.Outlined.Print,
+                enabled = canPrint && !computing,
+                loading = computing,
+                onClick = onPrint
+            )
+        }
+    }
+}
+
+private fun PaperSize.shortLabel(): String = when (this) {
+    PaperSize.A4 -> "A4"
+    PaperSize.A5 -> "A5"
+    PaperSize.A6 -> "A6"
+    PaperSize.LETTER -> "Letter"
+    PaperSize.LEGAL -> "Legal"
+    PaperSize.PHOTO_10X15 -> "10×15"
+    PaperSize.PHOTO_13X18 -> "13×18"
+    PaperSize.CUSTOM -> "Khusus"
+}
+
+private fun PaperSize.nextQuickPaper(): PaperSize {
+    val quick = listOf(PaperSize.A4, PaperSize.A5, PaperSize.LETTER)
+    val next = quick.indexOf(this).let { if (it >= 0) (it + 1) % quick.size else 0 }
+    return quick[next]
+}
+
+private fun ColorMode.nextQuick(): ColorMode = when (this) {
+    ColorMode.COLOR -> ColorMode.GRAYSCALE
+    ColorMode.GRAYSCALE -> ColorMode.BLACK_WHITE
+    ColorMode.BLACK_WHITE -> ColorMode.COLOR
+}
+
+private fun PrintQuality.nextQuick(): PrintQuality = when (this) {
+    PrintQuality.DRAFT -> PrintQuality.STANDARD
+    PrintQuality.STANDARD -> PrintQuality.HIGH
+    PrintQuality.HIGH -> PrintQuality.DRAFT
 }

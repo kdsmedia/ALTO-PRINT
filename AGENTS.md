@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.14` (versionCode 15), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.15` (versionCode 16), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -39,6 +39,9 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - Action buttons use a shared pressed-3D treatment: PrimaryButton, SecondaryButton,
   IconAction3D, and CompactAction3D. Prefer these over plain Material buttons for
   navigation and commands; dialogs may keep text buttons.
+- Document Print uses a file card, quick PDF page ranges, four quick 3D setting
+  tiles (paper, copies, color, quality), a collapsible full settings panel, and
+  a sticky preview/print bar.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,
