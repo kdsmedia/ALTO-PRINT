@@ -1,10 +1,14 @@
 package com.altomedia.altoprint.ui.screens
 
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Description
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +38,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,10 +50,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.altomedia.altoprint.core.model.JobKind
+import com.altomedia.altoprint.core.model.PrintJob
+import com.altomedia.altoprint.core.model.PrintJobState
 import com.altomedia.altoprint.core.util.formatBytes
 import com.altomedia.altoprint.core.util.formatDateTime
 import com.altomedia.altoprint.data.db.PrintHistoryEntity
@@ -88,11 +98,20 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
     val processing by container.printJobManager.processing.collectAsStateWithLifecycle()
     val usbState by container.usb.state.collectAsStateWithLifecycle()
     val connected = usbState is UsbConnectionState.Connected
+    val queued = jobs.count { it.state == PrintJobState.QUEUED }
+    val active = jobs.count { it.state.isActive }
+    val failed = jobs.count { it.state == PrintJobState.FAILED || it.state == PrintJobState.CANCELLED }
 
     AppScaffold(
-        title = "Print Queue",
+        title = "Antrean Cetak",
+        subtitle = "Pekerjaan aktif",
         onBack = onBack,
         actions = {
+            StatusPill(
+                if (connected) "Siap" else "Offline",
+                if (connected) Tone.SUCCESS else Tone.NEUTRAL
+            )
+            Spacer(Modifier.width(8.dp))
             IconAction3D(
                 Icons.Outlined.History,
                 contentDescription = "Riwayat cetak",
@@ -100,110 +119,270 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
             )
         }
     ) {
-        ScreenScroll {
-            if (!connected) {
-                InfoBanner(
-                    title = "Printer belum terhubung",
-                    text = "Pekerjaan akan gagal dikirim tanpa koneksi USB.",
-                    tone = Tone.WARNING
-                )
-            }
+        Box(Modifier.weight(1f)) {
+            ScreenScroll {
+                if (!connected) {
+                    InfoBanner(
+                        title = "Printer belum terhubung",
+                        text = "Pekerjaan akan gagal dikirim tanpa koneksi USB.",
+                        tone = Tone.WARNING
+                    )
+                }
 
-            if (jobs.isEmpty()) {
-                EmptyState(
-                    icon = Icons.Outlined.Print,
-                    title = "Antrean kosong",
-                    message = "Pekerjaan cetak baru akan muncul di sini.",
-                    actionLabel = "Kembali",
-                    onAction = onBack
-                )
-            } else {
-                jobs.forEach { job ->
-                    GlassCard(padding = 12) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconTile(Icons.Outlined.Print, AccentCyan, size = 32)
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    job.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "${job.kind.label()} · ${job.pages} halaman · ${job.copies} salinan",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                if (jobs.isEmpty()) {
+                    EmptyState(
+                        icon = Icons.Outlined.Print,
+                        title = "Antrean kosong",
+                        message = "Pekerjaan cetak baru akan muncul di sini.",
+                        actionLabel = "Kembali",
+                        onAction = onBack
+                    )
+                } else {
+                    QueueSummary(total = jobs.size, active = active, failed = failed)
+                    jobs.forEach { job ->
+                        QueueJobCard(
+                            job = job,
+                            connected = connected,
+                            onRetry = {
+                                scope.launch {
+                                    container.printRepository.updateState(job.id, PrintJobState.QUEUED)
+                                    container.printJobManager.requestProcessing()
+                                }
+                            },
+                            onCancel = { container.printJobManager.cancel(job.id) },
+                            onDelete = {
+                                scope.launch { container.printRepository.remove(job.id) }
                             }
-                            StatusPill(job.state.label(), job.state.tone())
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = job.progress.coerceIn(0f, 1f),
-                            modifier = Modifier.fillMaxWidth()
                         )
-                        Text(
-                            "${(job.progress * 100).toInt()}% · ${formatDateTime(job.updatedAt)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        if (job.error != null) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                job.error!!,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val retryable = job.state == com.altomedia.altoprint.core.model.PrintJobState.FAILED ||
-                                job.state == com.altomedia.altoprint.core.model.PrintJobState.CANCELLED
-                            if (retryable) {
-                                CompactAction3D(
-                                    "Retry",
-                                    Icons.Outlined.Replay,
-                                    enabled = connected,
-                                    onClick = {
-                                        scope.launch {
-                                            container.printRepository.updateState(
-                                                job.id,
-                                                com.altomedia.altoprint.core.model.PrintJobState.QUEUED
-                                            )
-                                            container.printJobManager.requestProcessing()
-                                        }
-                                    }
-                                )
-                            }
-                            CompactAction3D(
-                                "Batalkan",
-                                Icons.Outlined.Cancel,
-                                enabled = job.state != com.altomedia.altoprint.core.model.PrintJobState.FAILED &&
-                                    job.state != com.altomedia.altoprint.core.model.PrintJobState.CANCELLED,
-                                onClick = { container.printJobManager.cancel(job.id) }
-                            )
-                            CompactAction3D(
-                                "Hapus",
-                                Icons.Outlined.DeleteOutline,
-                                destructive = true,
-                                onClick = { scope.launch { container.printRepository.remove(job.id) } }
-                            )
-                        }
                     }
                 }
+                Spacer(Modifier.height(6.dp))
             }
+        }
 
-            PrimaryButton(
-                if (processing) "Memproses…" else "Proses Antrean",
-                icon = Icons.Outlined.PlayArrow,
-                enabled = connected && jobs.any { it.state == com.altomedia.altoprint.core.model.PrintJobState.QUEUED },
-                loading = processing
+        if (jobs.isNotEmpty()) {
+            QueueActionBar(
+                total = jobs.size,
+                queued = queued,
+                failed = failed,
+                connected = connected,
+                processing = processing
             ) { container.printJobManager.requestProcessing() }
-            Spacer(Modifier.height(6.dp))
         }
     }
+}
+
+@Composable
+private fun QueueSummary(total: Int, active: Int, failed: Int) {
+    GlassCard(padding = 10) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            QueueStat("Total", total, Icons.Outlined.Print, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+            QueueStat("Aktif", active, Icons.Outlined.PlayArrow, AccentCyan, Modifier.weight(1f))
+            QueueStat(
+                "Gagal",
+                failed,
+                Icons.Outlined.ErrorOutline,
+                if (failed > 0) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QueueStat(
+    label: String,
+    value: Int,
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        IconTile(icon, tint, size = 26)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            value.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            maxLines = 1
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun QueueJobCard(
+    job: PrintJob,
+    connected: Boolean,
+    onRetry: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val retryable = job.state == PrintJobState.FAILED || job.state == PrintJobState.CANCELLED
+    val canCancel = job.state != PrintJobState.FAILED && job.state != PrintJobState.CANCELLED
+    GlassCard(padding = 12) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconTile(jobKindIcon(job.kind), AccentCyan, size = 34)
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    job.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "${job.kind.label()} · ${job.pages} halaman · ${job.copies} salinan",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            StatusPill(job.state.label(), job.state.tone())
+        }
+        Spacer(Modifier.height(9.dp))
+        LinearProgressIndicator(
+            progress = job.progress.coerceIn(0f, 1f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = when (job.state) {
+                PrintJobState.FAILED -> MaterialTheme.colorScheme.error
+                PrintJobState.COMPLETED -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.primary
+            },
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "${(job.progress * 100).toInt()}%",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = if (job.state == PrintJobState.FAILED) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                formatDateTime(job.updatedAt),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        if (job.error != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                job.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (retryable) {
+                CompactAction3D(
+                    "Ulangi",
+                    Icons.Outlined.Replay,
+                    enabled = connected,
+                    onClick = onRetry
+                )
+            }
+            CompactAction3D(
+                "Batalkan",
+                Icons.Outlined.Cancel,
+                enabled = canCancel,
+                onClick = onCancel
+            )
+            CompactAction3D(
+                "Hapus",
+                Icons.Outlined.DeleteOutline,
+                destructive = true,
+                onClick = onDelete
+            )
+        }
+    }
+}
+
+@Composable
+private fun QueueActionBar(
+    total: Int,
+    queued: Int,
+    failed: Int,
+    connected: Boolean,
+    processing: Boolean,
+    onProcess: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 2.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        processing -> "Memproses antrean"
+                        !connected -> "Printer offline"
+                        queued > 0 -> "$queued menunggu"
+                        else -> "Antrean aktif"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = if (connected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Text(
+                    "$total pekerjaan · $failed gagal",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            PrimaryButton(
+                if (processing) "Memproses…" else "Proses Antrean",
+                modifier = Modifier.weight(1.2f),
+                icon = Icons.Outlined.PlayArrow,
+                enabled = connected && queued > 0,
+                loading = processing,
+                onClick = onProcess
+            )
+        }
+    }
+}
+
+private fun jobKindIcon(kind: JobKind): ImageVector = when (kind) {
+    JobKind.PHOTO -> Icons.Outlined.Image
+    JobKind.DOCUMENT -> Icons.Outlined.Description
+    JobKind.PDF -> Icons.Outlined.PictureAsPdf
+    JobKind.CODE -> Icons.Outlined.QrCode2
+    JobKind.TEST -> Icons.Outlined.Print
 }
 
 @Composable

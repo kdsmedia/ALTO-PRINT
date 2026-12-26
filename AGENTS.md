@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.16` (versionCode 17), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.17` (versionCode 18), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -44,6 +44,11 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
   a sticky preview/print bar.
 - PDF Print adds a rendered first-page preview with a page badge, selected-page
   summary, and PDF-specific sticky action label.
+- Flatbed Scanner uses a 3D glass-bed stage, quick scan tiles, and a collapsible
+  brightness/contrast panel.
+- Barcode & QR uses a dark 3D result stage, 3D color presets, and a sticky
+  generator bar.
+- Print Queue uses a status summary, compact job cards, and a sticky process bar.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,

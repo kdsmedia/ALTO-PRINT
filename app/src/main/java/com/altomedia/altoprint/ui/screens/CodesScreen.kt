@@ -1,26 +1,31 @@
 package com.altomedia.altoprint.ui.screens
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,11 +35,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -64,8 +73,11 @@ import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.SliderRow
+import com.altomedia.altoprint.ui.components.StatusPill
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
+import com.altomedia.altoprint.ui.theme.CardNavy
+import com.altomedia.altoprint.ui.theme.CardNavyDeep
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -144,12 +156,32 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
         }.getOrNull()
     }
 
-    AppScaffold(title = "Barcode & QR Generator", onBack = onBack) {
-        ScreenScroll {
+    AppScaffold(
+        title = "Barcode & QR",
+        subtitle = "Generator kode",
+        onBack = onBack,
+        actions = {
+            StatusPill(
+                when {
+                    error != null -> "Periksa"
+                    bitmap != null -> "Siap"
+                    else -> "Draf"
+                },
+                when {
+                    error != null -> Tone.ERROR
+                    bitmap != null -> Tone.SUCCESS
+                    else -> Tone.NEUTRAL
+                }
+            )
+            Spacer(Modifier.width(10.dp))
+        }
+    ) {
+        Box(Modifier.weight(1f)) {
+            ScreenScroll {
             PillTabs(
                 labels = listOf("QR Code", "Barcode"),
                 selectedIndex = tab,
-                onSelect = { tab = it; bitmap = null; error = null }
+                onSelect = { tab = it; bitmap = null; error = null; message = null; savedFile = null }
             )
 
             if (tab == 0) {
@@ -257,21 +289,27 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
             GlassCard {
                 Text("Warna kode", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = foreground == Color.Black && background == Color.White,
-                        onClick = { foreground = Color.Black; background = Color.White },
-                        label = { Text("Hitam") }
-                    )
-                    FilterChip(
-                        selected = foreground == Color(0xFF2F6FE4) && background == Color.White,
-                        onClick = { foreground = Color(0xFF2F6FE4); background = Color.White },
-                        label = { Text("Biru") }
-                    )
-                    FilterChip(
-                        selected = foreground == Color.White && background == Color.Black,
-                        onClick = { foreground = Color.White; background = Color.Black },
-                        label = { Text("Invert") }
-                    )
+                    CodeColorChoice(
+                        "Hitam",
+                        Color.Black,
+                        Color.White,
+                        foreground == Color.Black && background == Color.White,
+                        Modifier.weight(1f)
+                    ) { foreground = Color.Black; background = Color.White }
+                    CodeColorChoice(
+                        "Biru",
+                        Color(0xFF2F6FE4),
+                        Color.White,
+                        foreground == Color(0xFF2F6FE4) && background == Color.White,
+                        Modifier.weight(1f)
+                    ) { foreground = Color(0xFF2F6FE4); background = Color.White }
+                    CodeColorChoice(
+                        "Invert",
+                        Color.White,
+                        Color.Black,
+                        foreground == Color.White && background == Color.Black,
+                        Modifier.weight(1f)
+                    ) { foreground = Color.White; background = Color.Black }
                 }
                 Spacer(Modifier.height(6.dp))
                 SliderRow(
@@ -313,21 +351,43 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                 }
             }
 
-            PrimaryButton("Buat Kode", icon = Icons.Outlined.QrCode2) { generate() }
-
             val bmp = bitmap
             if (bmp != null) {
                 GlassCard(padding = 12) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle("Hasil kode", modifier = Modifier.weight(1f))
+                        StatusPill(if (tab == 0) "QR" else "Barcode", Tone.SUCCESS)
+                    }
+                    Text(
+                        if (tab == 0) {
+                            "QR · ${size.roundToInt()} px · margin ${margin.roundToInt()} · EC $ec"
+                        } else {
+                            "Barcode · ${size.roundToInt()} px · tinggi ${barcodeHeight.roundToInt()} px"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val stageShape = RoundedCornerShape(14.dp)
                     Box(
-                        Modifier.fillMaxWidth(),
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(stageShape)
+                            .background(Brush.verticalGradient(listOf(CardNavy, CardNavyDeep)))
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), stageShape)
+                            .padding(12.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        val plateShape = RoundedCornerShape(8.dp)
                         Box(
                             Modifier
                                 .fillMaxWidth(0.72f)
-                                .aspectRatio(1f)
-                                .background(background, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                .padding(12.dp),
+                                .aspectRatio(if (tab == 0) 1f else 1.9f)
+                                .shadow(8.dp, plateShape, clip = false)
+                                .clip(plateShape)
+                                .background(background, plateShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.35f), plateShape)
+                                .padding(10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
@@ -421,7 +481,104 @@ fun CodesScreen(onBack: () -> Unit, onPreview: () -> Unit) {
             if (message != null) {
                 InfoBanner(text = message!!, tone = Tone.INFO)
             }
-            Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+        CodeGenerateBar(
+            label = if (bitmap != null) "Perbarui Kode" else "Buat Kode",
+            detail = if (tab == 0) {
+                "QR · ${size.roundToInt()} px · margin ${margin.roundToInt()}"
+            } else {
+                "Barcode · ${size.roundToInt()} px · tinggi ${barcodeHeight.roundToInt()} px"
+            },
+            onGenerate = { generate() }
+        )
+    }
+}
+
+@Composable
+private fun CodeGenerateBar(
+    label: String,
+    detail: String,
+    onGenerate: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 2.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Generator",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+            PrimaryButton(
+                label,
+                modifier = Modifier.weight(1.2f),
+                icon = Icons.Outlined.QrCode2,
+                onClick = onGenerate
+            )
+        }
+    }
+}
+
+@Composable
+private fun CodeColorChoice(
+    label: String,
+    codeColor: Color,
+    surfaceColor: Color,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(10.dp)
+    GlassCard(
+        modifier = modifier,
+        onClick = onClick,
+        padding = 8,
+        outlineColor = if (selected) MaterialTheme.colorScheme.primary else null
+    ) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(shape)
+                    .background(surfaceColor)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, shape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(12.dp).background(codeColor, RoundedCornerShape(3.dp)))
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1
+            )
         }
     }
 }
