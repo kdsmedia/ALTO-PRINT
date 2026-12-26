@@ -34,3 +34,5 @@ a0ffe84d791cd0f18431ae50aa82a68be90df4ae86df8986df94d626fe066379  ALTOMEDIA/apk/
 88a5291c869790caa84cb1542fe3cd9cdfb432a21a442bd1f02206f6ff1d80e6  ALTOMEDIA/aab/AltoPrint-1.0.16-release.aab
 0291232ca5e8848bf650073c9d165d9c45d918f64589b1df4e3e5bf7c4268b38  ALTOMEDIA/apk/AltoPrint-1.0.17-release.apk
 1b89c772717cb3c2b836459fcfc97147b6f266a16689a1e0f9c80666f58ca46e  ALTOMEDIA/aab/AltoPrint-1.0.17-release.aab
+89bdcb58b7ac2a061c2e6f545f51c049da34357dc601ec756bafbddc320c8ca3  ALTOMEDIA/apk/AltoPrint-1.0.18-release.apk
+d1a09ec472b06eb25b19cc30a0fc4d70cbfc40bc02f5b53a02fde9caa554ca34  ALTOMEDIA/aab/AltoPrint-1.0.18-release.aab

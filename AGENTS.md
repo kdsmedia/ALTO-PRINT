@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.17` (versionCode 18), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.18` (versionCode 19), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -49,6 +49,8 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - Barcode & QR uses a dark 3D result stage, 3D color presets, and a sticky
   generator bar.
 - Print Queue uses a status summary, compact job cards, and a sticky process bar.
+- Settings uses 3D section headers, a device status strip, folder/cache value
+  tiles, a header update action, and an auto-update switch.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,

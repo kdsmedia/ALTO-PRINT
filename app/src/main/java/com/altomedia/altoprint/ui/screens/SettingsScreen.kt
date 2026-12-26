@@ -26,6 +26,9 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -50,9 +53,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,13 +73,12 @@ import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
-import com.altomedia.altoprint.ui.components.KeyValueRow
 import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.NavigationRow
 import com.altomedia.altoprint.ui.components.ScreenScroll
-import com.altomedia.altoprint.ui.components.SectionTitle
 import com.altomedia.altoprint.ui.components.SecondaryButton
-import com.altomedia.altoprint.ui.components.StatusDot
+import com.altomedia.altoprint.ui.components.StatusPill
+import com.altomedia.altoprint.ui.components.SwitchRow
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.theme.AppBorder
@@ -111,6 +115,14 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
 
     LaunchedEffect(Unit) { computeCache() }
 
+    val exportFolderName = if (settings.defaultFolderUri == null) {
+        "Folder aplikasi"
+    } else {
+        runCatching {
+            DocumentFile.fromTreeUri(context, Uri.parse(settings.defaultFolderUri))?.name
+        }.getOrNull() ?: "Folder terpilih"
+    }
+
     LaunchedEffect(Unit) {
         container.updateManager.manualCheckResults.collect { result ->
             when (result) {
@@ -143,12 +155,39 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     }
 
     AppScaffold(
-        title = "Pengaturan Aplikasi",
+        title = "Pengaturan",
         subtitle = "Preferensi, data, dan informasi",
-        onBack = onBack
+        onBack = onBack,
+        actions = {
+            StatusPill(
+                when {
+                    checking -> "Memeriksa"
+                    connected != null -> "Siap"
+                    else -> "Offline"
+                },
+                when {
+                    checking -> Tone.INFO
+                    connected != null -> Tone.SUCCESS
+                    else -> Tone.NEUTRAL
+                }
+            )
+            Spacer(Modifier.width(8.dp))
+            IconAction3D(
+                Icons.Outlined.Refresh,
+                contentDescription = "Periksa pembaruan",
+                onClick = {
+                    updateMessage = null
+                    container.updateManager.checkNow(manual = true)
+                },
+                enabled = !checking,
+                size = 34.dp,
+                iconSize = 16.dp
+            )
+            Spacer(Modifier.width(10.dp))
+        }
     ) {
         ScreenScroll {
-            SectionTitle("Ringkasan status")
+            SettingsSectionHeader(Icons.Outlined.SettingsBrightness, "Ringkasan status")
             GlassCard(padding = 12) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -158,6 +197,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         "Koneksi",
                         if (connected != null) "Online" else "Offline",
                         if (connected != null) ConnectedGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                        if (connected != null) Icons.Outlined.Wifi else Icons.Outlined.Usb,
                         Modifier.weight(1f)
                     )
                     StatusDivider()
@@ -165,6 +205,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         "Antrean",
                         activeCount.toString(),
                         MaterialTheme.colorScheme.primary,
+                        Icons.Outlined.Print,
                         Modifier.weight(1f)
                     )
                     StatusDivider()
@@ -172,6 +213,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         "Riwayat",
                         history.size.toString(),
                         Color(0xFFF5C451),
+                        Icons.Outlined.History,
                         Modifier.weight(1f)
                     )
                     StatusDivider()
@@ -179,12 +221,26 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         "Mode",
                         "USB OTG",
                         Color(0xFF8B9DFF),
+                        Icons.Outlined.Usb,
                         Modifier.weight(1f)
                     )
                 }
             }
 
-            SectionTitle("Tampilan")
+            SettingsSectionHeader(
+                Icons.Outlined.LightMode,
+                "Tampilan",
+                trailing = {
+                    StatusPill(
+                        when (settings.themeMode) {
+                            ThemeMode.SYSTEM -> "Sistem"
+                            ThemeMode.LIGHT -> "Terang"
+                            ThemeMode.DARK -> "Gelap"
+                        },
+                        Tone.NEUTRAL
+                    )
+                }
+            )
             GlassCard {
                 Text("Tema aplikasi", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
@@ -251,7 +307,17 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle("Penyimpanan & riwayat")
+            SettingsSectionHeader(
+                Icons.Outlined.FolderOpen,
+                "Penyimpanan & riwayat",
+                trailing = {
+                    StatusPill(
+                        if (settings.historyRetentionDays == 0) "Riwayat tetap"
+                        else "${settings.historyRetentionDays} hari",
+                        Tone.NEUTRAL
+                    )
+                }
+            )
             GlassCard {
                 LabeledDropdown(
                     label = "Simpan riwayat",
@@ -267,14 +333,23 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     }
                 )
                 Spacer(Modifier.height(8.dp))
-                KeyValueRow(
-                    "Folder ekspor",
-                    settings.defaultFolderUri?.let { uri ->
-                        runCatching {
-                            DocumentFile.fromTreeUri(context, Uri.parse(uri))?.name
-                        }.getOrNull()
-                    } ?: "Belum dipilih (memakai folder aplikasi)"
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SettingValueBox(
+                        "Folder ekspor",
+                        exportFolderName,
+                        Icons.Outlined.FolderOpen,
+                        Modifier.weight(1f)
+                    )
+                    SettingValueBox(
+                        "Cache",
+                        formatBytes(cacheBytes),
+                        Icons.Outlined.DeleteSweep,
+                        Modifier.weight(1f)
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -299,8 +374,6 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                KeyValueRow("Ukuran cache", formatBytes(cacheBytes))
-                Spacer(Modifier.height(8.dp))
                 SecondaryButton("Hapus cache", icon = Icons.Outlined.DeleteSweep) {
                     scope.launch {
                         val deleted = withContext(Dispatchers.IO) {
@@ -314,7 +387,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle("Pemeliharaan data")
+            SettingsSectionHeader(Icons.Outlined.RestartAlt, "Pemeliharaan data")
             GlassCard {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -338,9 +411,28 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
+            SettingsSectionHeader(
+                Icons.Outlined.Refresh,
+                "Pembaruan aplikasi",
+                trailing = {
+                    StatusPill(
+                        if (checking) "Memeriksa" else "v${BuildConfig.VERSION_NAME}",
+                        if (checking) Tone.INFO else Tone.NEUTRAL
+                    )
+                }
+            )
             GlassCard {
+                SwitchRow(
+                    title = "Periksa otomatis",
+                    subtitle = "Saat aplikasi dibuka dan secara berkala.",
+                    checked = settings.autoCheckUpdates,
+                    onCheckedChange = { enabled ->
+                        scope.launch { container.settings.setAutoCheck(enabled) }
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
                 SecondaryButton(
-                    if (checking) "MEMERIKSA PEMBARUAN…" else "PERIKSA PEMBARUAN",
+                    if (checking) "Memeriksa pembaruan…" else "Periksa pembaruan",
                     icon = Icons.Outlined.Refresh,
                     enabled = !checking
                 ) {
@@ -357,7 +449,7 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
             }
 
-            SectionTitle("Tentang & dukungan")
+            SettingsSectionHeader(Icons.Outlined.Info, "Tentang & dukungan")
             GlassCard(padding = 14) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(Icons.Outlined.Info, MaterialTheme.colorScheme.primary, size = 34)
@@ -444,18 +536,89 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
 }
 
 @Composable
+private fun SettingsSectionHeader(
+    icon: ImageVector,
+    title: String,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconTile(icon, MaterialTheme.colorScheme.primary, size = 26)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        if (trailing != null) trailing()
+    }
+}
+
+@Composable
 private fun CompactStatus(
     label: String,
     value: String,
-    dotColor: Color,
+    color: Color,
+    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            StatusDot(dotColor, 5)
+        IconTile(icon, color, size = 24)
+        Spacer(Modifier.height(3.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun SettingValueBox(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier
+            .shadow(
+                3.dp,
+                shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.12f),
+                spotColor = Color.Black.copy(alpha = 0.12f)
+            )
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    if (dark) listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.02f))
+                    else listOf(Color.White, Color(0xFFF1F5FA))
+                )
+            )
+            .border(1.dp, AppBorder, shape)
+            .padding(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(Modifier.width(5.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
@@ -463,12 +626,13 @@ private fun CompactStatus(
                 maxLines = 1
             )
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             value,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -478,7 +642,7 @@ private fun StatusDivider() {
     Box(
         Modifier
             .width(1.dp)
-            .height(26.dp)
+            .height(42.dp)
             .background(AppBorder)
     )
 }
