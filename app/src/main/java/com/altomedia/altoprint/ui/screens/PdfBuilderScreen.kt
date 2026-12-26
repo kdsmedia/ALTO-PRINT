@@ -29,16 +29,14 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.RotateRight
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -65,6 +63,7 @@ import com.altomedia.altoprint.pdf.PdfPageSpec
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.LabeledDropdown
 import com.altomedia.altoprint.ui.components.PrimaryButton
@@ -232,29 +231,44 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
                 val index = selectedPage.coerceIn(0, pages.lastIndex)
                 val page = pages[index]
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
-                        enabled = index > 0,
+                    IconAction3D(
+                        Icons.Outlined.ArrowUpward,
+                        contentDescription = "Naik",
                         onClick = {
                             val previous = pages[index - 1]
                             pages[index - 1] = page
                             pages[index] = previous
                             selectedPage = index - 1
-                        }
-                    ) { Text("Naik") }
-                    TextButton(
-                        enabled = index < pages.lastIndex,
+                        },
+                        size = 42.dp,
+                        enabled = index > 0
+                    )
+                    IconAction3D(
+                        Icons.Outlined.ArrowDownward,
+                        contentDescription = "Turun",
                         onClick = {
                             val next = pages[index + 1]
                             pages[index + 1] = page
                             pages[index] = next
                             selectedPage = index + 1
-                        }
-                    ) { Text("Turun") }
-                    TextButton(
-                        enabled = !page.blank,
-                        onClick = { pages[index] = page.copy(rotation = (page.rotation + 90) % 360) }
-                    ) { Text("Putar") }
-                    TextButton(onClick = { pages.removeAt(index); selectedPage = 0 }) { Text("Hapus") }
+                        },
+                        size = 42.dp,
+                        enabled = index < pages.lastIndex
+                    )
+                    IconAction3D(
+                        Icons.AutoMirrored.Outlined.RotateRight,
+                        contentDescription = "Putar",
+                        onClick = { pages[index] = page.copy(rotation = (page.rotation + 90) % 360) },
+                        size = 42.dp,
+                        enabled = !page.blank
+                    )
+                    IconAction3D(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = "Hapus halaman",
+                        onClick = { pages.removeAt(index); selectedPage = 0 },
+                        size = 42.dp,
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
 
@@ -304,20 +318,32 @@ fun PdfBuilderScreen(onBack: () -> Unit) {
                 )
             }
 
-            PrimaryButton(
-                "Ekspor PDF",
-                icon = Icons.Outlined.PictureAsPdf,
-                enabled = pages.isNotEmpty() && !busy,
-                loading = busy
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                saveLauncher.launch("altoprint_${System.currentTimeMillis()}.pdf")
-            }
-            SecondaryButton("Simpan ke folder aplikasi", icon = Icons.Outlined.UploadFile, enabled = pages.isNotEmpty() && !busy) {
-                scope.launch {
-                    busy = true
-                    val file = withContext(Dispatchers.IO) { buildToFile() }
-                    message = if (file != null) "Tersimpan: ${file.name}" else "Gagal menyimpan PDF."
-                    busy = false
+                PrimaryButton(
+                    "Ekspor PDF",
+                    modifier = Modifier.weight(1.2f),
+                    icon = Icons.Outlined.PictureAsPdf,
+                    enabled = pages.isNotEmpty() && !busy,
+                    loading = busy
+                ) {
+                    saveLauncher.launch("altoprint_${System.currentTimeMillis()}.pdf")
+                }
+                SecondaryButton(
+                    "Simpan",
+                    modifier = Modifier.weight(0.8f),
+                    icon = Icons.Outlined.UploadFile,
+                    enabled = pages.isNotEmpty() && !busy
+                ) {
+                    scope.launch {
+                        busy = true
+                        val file = withContext(Dispatchers.IO) { buildToFile() }
+                        message = if (file != null) "Tersimpan: ${file.name}" else "Gagal menyimpan PDF."
+                        busy = false
+                    }
                 }
             }
         }

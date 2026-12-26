@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.13` (versionCode 14), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.14` (versionCode 15), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -36,6 +36,9 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - Photo Print uses a large dark preview canvas, a thumbnail strip with per-photo
   removal, a 2x2 quick-settings grid, and a compact bottom print bar. Advanced
   print settings remain available behind the bottom-bar toggle.
+- Action buttons use a shared pressed-3D treatment: PrimaryButton, SecondaryButton,
+  IconAction3D, and CompactAction3D. Prefer these over plain Material buttons for
+  navigation and commands; dialogs may keep text buttons.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,

@@ -150,15 +150,23 @@ fun AboutScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
 
         GlassCard {
-            SecondaryButton("Beri rating di Play Store", icon = Icons.Outlined.Star) {
-                openPlayStore(context)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Rating", modifier = Modifier.weight(1f), icon = Icons.Outlined.Star) {
+                    openPlayStore(context)
+                }
+                SecondaryButton("Privasi", modifier = Modifier.weight(1f), icon = Icons.Outlined.PrivacyTip) {
+                    onNavigate("privacy")
+                }
             }
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("Kebijakan privasi", icon = Icons.Outlined.PrivacyTip) { onNavigate("privacy") }
-            Spacer(Modifier.height(8.dp))
-            SecondaryButton("Disclaimer", icon = Icons.Outlined.Policy) { onNavigate("disclaimer") }
-            Spacer(Modifier.height(8.dp))
-            SecondaryButton("Kontak", icon = Icons.Outlined.ContactSupport) { onNavigate("contact") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Disclaimer", modifier = Modifier.weight(1f), icon = Icons.Outlined.Policy) {
+                    onNavigate("disclaimer")
+                }
+                SecondaryButton("Kontak", modifier = Modifier.weight(1f), icon = Icons.Outlined.ContactSupport) {
+                    onNavigate("contact")
+                }
+            }
         }
     }
 }

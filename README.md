@@ -10,7 +10,7 @@ dengan UI Compose 3D yang modern, terang, dan profesional.
 |---|---|
 | Nama aplikasi | AltoPrint |
 | Package | `com.altomedia.altoprint` |
-| Versi | 1.0.13 (versionCode 14) |
+| Versi | 1.0.14 (versionCode 15) |
 | Minimum Android | 8.0 (API 26) |
 | Target SDK | 34 |
 | Bahasa | Kotlin, Jetpack Compose, Room, DataStore, Kotlin Serialization |
@@ -41,8 +41,8 @@ Lihat `ALTOMEDIA/README.md` untuk peringatan keamanan.
 - Pemeriksaan pembaruan otomatis saat aplikasi dibuka dan berkala; popup update
   langsung muncul tanpa perlu memeriksa manual, dengan progres unduhan dan
   tombol pemasangan di dalam popup
-- UI 3D modern: kartu berlapis, tombol tactile, ikon gradien, dan latar terang
-  bergradasi dengan opsi tema gelap
+- UI 3D modern: kartu berlapis, tombol tactile bergradien dengan efek tekan,
+  aksi ikon 3D, ikon gradien, dan latar terang bergradasi dengan opsi tema gelap
 - Menu ringkas 3 kolom di Dashboard serta kartu dan tombol yang hemat ruang
 - Tentang, kebijakan privasi, disclaimer, kontak, rating Play Store, versi build
 

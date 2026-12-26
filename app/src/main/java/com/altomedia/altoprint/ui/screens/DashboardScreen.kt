@@ -155,41 +155,20 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
             }
 
             actions.chunked(3).forEach { rowActions ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowActions.forEach { action ->
                         ActionCard(
                             title = action.title,
                             subtitle = action.subtitle,
                             icon = action.icon,
                             accent = action.accent,
-                            modifier = Modifier.weight(1f).heightIn(min = 124.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 114.dp)
                         ) { onNavigate(action.route) }
                     }
                     repeat(3 - rowActions.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
 
-            GlassCard(
-                containerColor = if (dark) MaterialTheme.colorScheme.surface else Color(0xFFF1F5FA),
-                outlineColor = if (dark) AppBorder else Color(0xFFE3E9F2),
-                padding = 12
-            ) {
-                Text(
-                    "Aktivitas Terakhir",
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("💡", fontSize = 14.sp)
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        "Tips: Gunakan kabel OTG original untuk koneksi stabil",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
     }
 }

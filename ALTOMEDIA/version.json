@@ -1,22 +1,24 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.13",
-  "version_code": 14,
+  "version_name": "1.0.14",
+  "version_code": 15,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.13-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.13-release.apk",
-  "sha256": "fa0e160de18dc5d93a2c05a8ee2c8545bbc2d9351a90b378e96c235480856f98",
-  "release_date": "2026-12-25",
-  "title": "Pembaruan AltoPrint 1.0.13",
-  "description": "Halaman Photo Print baru dengan canvas pratinjau besar, thumbnail foto, pengaturan cepat 2x2, dan tombol aksi yang lebih ringkas.",
+  "apk_file": "AltoPrint-1.0.14-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.14-release.apk",
+  "sha256": "1216565f208755e2865487c866f9e30c60dbdd72f0c09109e60d1535a73352fd",
+  "release_date": "2026-12-26",
+  "title": "Pembaruan AltoPrint 1.0.14",
+  "description": "Penyelarasan UI seluruh fitur: tombol dan akses 3D yang ringkas, tata letak aksi berdampingan, dan halaman yang lebih mudah dioperasikan.",
   "changelog": [
-    "Canvas pratinjau foto diperbesar dengan bingkai 3D gelap.",
-    "Thumbnail foto: pilih pratinjau, tambah, ganti, atau hapus per foto.",
-    "Pengaturan cepat 2x2: crop, orientasi, salinan, dan margin.",
-    "Tombol Ganti, Tambah, dan Hapus dibuat ringkas dan sejajar.",
-    "Tombol Cetak dan Pengaturan lanjutan dipindahkan ke bottom bar.",
-    "Semua pengaturan cetak lanjutan tetap tersedia."
+    "Tombol utama dan sekunder kini memakai gaya 3D bergradien dengan efek tekan.",
+    "Tombol ikon header, kembali, refresh, cari, serta aksi berkas memakai akses 3D.",
+    "Dashboard lebih ringkas; blok aktivitas terakhir dihapus.",
+    "Scan Editor memakai toolbar 3D dan aksi simpan, bagikan, cetak dalam satu baris.",
+    "PDF Builder memakai aksi urutan, putar, dan hapus 3D; ekspor dan simpan berdampingan.",
+    "Pratinjau cetak menempatkan Cetak dan Pengaturan berdampingan.",
+    "Cetak Dokumen merangkum pengaturan dengan tombol Atur lengkap.",
+    "Pengaturan, status printer, OTA, Tentang, antrean, riwayat, dan berkas dikompakkan."
   ],
   "size_bytes": 12215087
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
@@ -64,6 +65,7 @@ import com.altomedia.altoprint.usb.UsbConnectionState
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.ConfirmDialog
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
@@ -274,13 +276,26 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     } ?: "Belum dipilih (memakai folder aplikasi)"
                 )
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton("Pilih folder ekspor", icon = Icons.Outlined.FolderOpen) {
-                    folderLauncher.launch(null)
-                }
-                if (settings.defaultFolderUri != null) {
-                    Spacer(Modifier.height(8.dp))
-                    SecondaryButton("Hapus pilihan folder") {
-                        scope.launch { container.settings.setDefaultFolder(null) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SecondaryButton(
+                        "Pilih folder ekspor",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.FolderOpen
+                    ) {
+                        folderLauncher.launch(null)
+                    }
+                    if (settings.defaultFolderUri != null) {
+                        IconAction3D(
+                            Icons.Outlined.DeleteOutline,
+                            contentDescription = "Hapus pilihan folder",
+                            onClick = { scope.launch { container.settings.setDefaultFolder(null) } },
+                            size = 42.dp,
+                            tint = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -301,12 +316,25 @@ fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
 
             SectionTitle("Pemeliharaan data")
             GlassCard {
-                SecondaryButton("Bersihkan riwayat cetak", icon = Icons.Outlined.History) {
-                    showClearHistory = true
-                }
-                Spacer(Modifier.height(8.dp))
-                SecondaryButton("Reset semua pengaturan", icon = Icons.Outlined.RestartAlt) {
-                    showReset = true
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SecondaryButton(
+                        "Bersihkan riwayat",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.History
+                    ) {
+                        showClearHistory = true
+                    }
+                    SecondaryButton(
+                        "Reset",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.RestartAlt
+                    ) {
+                        showReset = true
+                    }
                 }
             }
 

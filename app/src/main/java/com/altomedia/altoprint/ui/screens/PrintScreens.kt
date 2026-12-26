@@ -735,6 +735,7 @@ fun DocumentPrintScreen(
     var pdfTotal by remember { mutableStateOf<Int?>(null) }
     var computing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var advanced by remember { mutableStateOf(false) }
 
     val renderer = remember { SourcePageRenderer(context, container.imageEngine) }
     val mime = uri?.let { mimeOf(context, it) } ?: ""
@@ -867,10 +868,28 @@ fun DocumentPrintScreen(
                 )
             }
 
-            GlassCard {
-                SectionTitle("Pengaturan cetak")
+            GlassCard(padding = 12) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("Pengaturan cetak", modifier = Modifier.weight(1f))
+                    StatusPill(settings.paper.displayName, Tone.NEUTRAL)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${settings.copies} salinan · ${settings.colorMode.label()} · ${settings.quality.label()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(8.dp))
-                PrintSettingsPanel(settings = settings, onChange = { settings = it })
+                SecondaryButton(
+                    if (advanced) "Tutup pengaturan" else "Atur lengkap",
+                    icon = Icons.Outlined.Tune
+                ) {
+                    advanced = !advanced
+                }
+                if (advanced) {
+                    Spacer(Modifier.height(10.dp))
+                    PrintSettingsPanel(settings = settings, onChange = { settings = it })
+                }
             }
 
             if (blocking.isNotEmpty()) {

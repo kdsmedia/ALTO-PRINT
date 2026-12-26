@@ -358,34 +358,45 @@ fun PrintPreviewScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 InfoBanner(text = submitError!!, title = "Gagal membuat pekerjaan", tone = Tone.ERROR)
             }
 
-            PrimaryButton(
-                if (submitting) "Menyiapkan…" else "CETAK (PRINT)",
-                icon = Icons.Outlined.Print,
-                loading = submitting,
-                enabled = connected && pageBitmaps[pageIndex] != null && !rendering
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                submitting = true
-                submitError = null
-                scope.launch {
-                    try {
-                        container.printRepository.enqueue(
-                            title = d.title,
-                            kind = d.kind,
-                            sourceUri = d.sourceUri,
-                            settings = d.settings,
-                            pages = d.pageCount,
-                            pageSelection = d.pageSelection
-                        )
-                        container.printDraft.clear()
-                        container.printJobManager.requestProcessing()
-                        onNavigate("queue")
-                    } catch (t: Throwable) {
-                        submitError = t.message ?: "Tidak dapat membuat pekerjaan cetak"
-                        submitting = false
+                PrimaryButton(
+                    if (submitting) "Menyiapkan…" else "Cetak",
+                    modifier = Modifier.weight(1.35f),
+                    icon = Icons.Outlined.Print,
+                    loading = submitting,
+                    enabled = connected && pageBitmaps[pageIndex] != null && !rendering
+                ) {
+                    submitting = true
+                    submitError = null
+                    scope.launch {
+                        try {
+                            container.printRepository.enqueue(
+                                title = d.title,
+                                kind = d.kind,
+                                sourceUri = d.sourceUri,
+                                settings = d.settings,
+                                pages = d.pageCount,
+                                pageSelection = d.pageSelection
+                            )
+                            container.printDraft.clear()
+                            container.printJobManager.requestProcessing()
+                            onNavigate("queue")
+                        } catch (t: Throwable) {
+                            submitError = t.message ?: "Tidak dapat membuat pekerjaan cetak"
+                            submitting = false
+                        }
                     }
                 }
+                SecondaryButton(
+                    "Pengaturan",
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Outlined.Tune
+                ) { onNavigate("printsettings") }
             }
-            SecondaryButton("Pengaturan lanjutan", icon = Icons.Outlined.Tune) { onNavigate("printsettings") }
             Spacer(Modifier.height(6.dp))
         }
     }

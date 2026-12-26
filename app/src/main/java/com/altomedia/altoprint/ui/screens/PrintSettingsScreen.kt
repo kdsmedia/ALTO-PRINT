@@ -4,16 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.data.db.PrintPresetEntity
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.EmptyState
+import com.altomedia.altoprint.ui.components.CompactAction3D
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.LabeledTextField
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
@@ -98,30 +101,58 @@ fun PrintSettingsScreen(onBack: () -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            TextButton(onClick = {
-                                val applied = container.printRepository.decodeSettings(preset.settingsJson)
-                                container.printDraft.update { it?.copy(settings = applied) }
-                            }) { Text("Terapkan") }
-                            IconButton(onClick = {
-                                renaming = preset
-                                renameName = preset.name
-                            }) {
-                                Icon(Icons.Outlined.Edit, contentDescription = "Ubah nama preset")
-                            }
-                            IconButton(onClick = { scope.launch { container.printRepository.deletePreset(preset) } }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus preset")
-                            }
+                            CompactAction3D(
+                                "Terapkan",
+                                Icons.Outlined.Check,
+                                onClick = {
+                                    val applied = container.printRepository.decodeSettings(preset.settingsJson)
+                                    container.printDraft.update { it?.copy(settings = applied) }
+                                }
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            IconAction3D(
+                                Icons.Outlined.Edit,
+                                contentDescription = "Ubah nama preset",
+                                onClick = {
+                                    renaming = preset
+                                    renameName = preset.name
+                                },
+                                size = 34.dp,
+                                iconSize = 16.dp
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            IconAction3D(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "Hapus preset",
+                                onClick = { scope.launch { container.printRepository.deletePreset(preset) } },
+                                size = 34.dp,
+                                iconSize = 16.dp,
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 }
             }
 
-            SecondaryButton("Simpan pengaturan sebagai preset", icon = Icons.Outlined.Save) {
-                presetName = "Preset ${presets.size + 1}"
-                showSaveDialog = true
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SecondaryButton(
+                    "Simpan preset",
+                    modifier = Modifier.weight(1.3f),
+                    icon = Icons.Outlined.Save
+                ) {
+                    presetName = "Preset ${presets.size + 1}"
+                    showSaveDialog = true
+                }
+                PrimaryButton(
+                    "Selesai",
+                    modifier = Modifier.weight(0.7f),
+                    onClick = onBack
+                )
             }
-
-            PrimaryButton("Selesai", onClick = onBack)
             Spacer(Modifier.height(6.dp))
         }
     }

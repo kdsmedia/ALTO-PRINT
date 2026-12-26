@@ -244,18 +244,38 @@ fun OtaScreen(onBack: () -> Unit) {
                 }
             }
 
-            if (downloaded != null && downloaded.signature is SignatureResult.Valid) {
-                PrimaryButton("Pasang Sekarang", icon = Icons.Outlined.SystemUpdate) {
-                    install(downloaded.file)
+            val hasInstallAction = (downloaded != null && downloaded.signature is SignatureResult.Valid) ||
+                (available != null && downloading == null)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (downloaded != null && downloaded.signature is SignatureResult.Valid) {
+                    PrimaryButton(
+                        "Pasang",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.SystemUpdate
+                    ) {
+                        install(downloaded.file)
+                    }
+                } else if (available != null && downloading == null) {
+                    PrimaryButton(
+                        "Unduh & Pasang",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.CloudDownload
+                    ) {
+                        container.updateManager.download(info!!)
+                    }
                 }
-            } else if (available != null && downloading == null) {
-                PrimaryButton("Pasang Sekarang", icon = Icons.Outlined.CloudDownload) {
-                    container.updateManager.download(info!!)
+                SecondaryButton(
+                    "Periksa",
+                    modifier = if (hasInstallAction) Modifier.weight(1f) else Modifier,
+                    icon = Icons.Outlined.Refresh,
+                    enabled = !checking
+                ) {
+                    startCheck()
                 }
-            }
-
-            SecondaryButton("Periksa Pembaruan", icon = Icons.Outlined.Refresh, enabled = !checking) {
-                startCheck()
             }
 
             if (downloadFailed != null && info != null) {

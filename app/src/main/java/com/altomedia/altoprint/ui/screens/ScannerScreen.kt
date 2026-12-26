@@ -189,7 +189,7 @@ fun ScannerScreen(onBack: () -> Unit, onOpenEditor: () -> Unit) {
                     enabled = false
                 ) {}
                 SecondaryButton(
-                    "Cancel",
+                    "Batal",
                     modifier = Modifier.weight(1f),
                     onClick = onBack
                 )

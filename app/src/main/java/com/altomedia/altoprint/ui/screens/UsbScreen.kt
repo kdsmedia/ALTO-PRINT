@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,8 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.altomedia.altoprint.core.model.PortStatus
 import com.altomedia.altoprint.ui.components.AppScaffold
+import com.altomedia.altoprint.ui.components.CompactAction3D
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.PrimaryButton
@@ -84,9 +85,11 @@ fun UsbScreen(onBack: () -> Unit) {
         title = "Device Discovery",
         onBack = onBack,
         actions = {
-            IconButton(onClick = { container.usb.refresh() }) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang")
-            }
+            IconAction3D(
+                Icons.Outlined.Refresh,
+                contentDescription = "Muat ulang",
+                onClick = { container.usb.refresh() }
+            )
         }
     ) {
         ScreenScroll {
@@ -221,16 +224,16 @@ fun UsbScreen(onBack: () -> Unit) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton("Cancel", modifier = Modifier.weight(1f)) { onBack() }
+                SecondaryButton("Batal", modifier = Modifier.weight(1f)) { onBack() }
                 if (connected != null) {
                     SecondaryButton(
-                        "Disconnect",
+                        "Putuskan",
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.Usb
                     ) { scope.launch { container.usb.disconnect() } }
                 } else {
                     PrimaryButton(
-                        "Connect",
+                        "Hubungkan",
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.Usb,
                         enabled = primaryDevice != null
@@ -242,12 +245,11 @@ fun UsbScreen(onBack: () -> Unit) {
                 }
             }
 
-            TextButton(onClick = { showDetails = !showDetails }) {
-                Text(
-                    if (showDetails) "Sembunyikan detail teknis" else "Detail teknis",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
+            CompactAction3D(
+                if (showDetails) "Sembunyikan detail" else "Detail teknis",
+                Icons.Outlined.ChevronRight,
+                onClick = { showDetails = !showDetails }
+            )
             if (showDetails) {
                 GlassCard {
                     SectionTitle("Engine")

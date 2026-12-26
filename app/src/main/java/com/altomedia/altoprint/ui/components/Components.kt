@@ -42,8 +42,6 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -52,9 +50,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -74,12 +70,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -294,13 +292,15 @@ fun AppScaffold(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali",
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                IconAction3D(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Kembali",
+                    onClick = onBack,
+                    size = 40.dp,
+                    iconSize = 19.dp,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Spacer(Modifier.width(4.dp))
             } else if (leading != null) {
                 Box(Modifier.padding(start = 4.dp, end = 4.dp)) { leading() }
             }
@@ -341,8 +341,8 @@ fun ScreenScroll(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = padding.dp)
-            .padding(top = 2.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(top = 2.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content
     )
 }
@@ -419,43 +419,19 @@ fun PrimaryButton(
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val container = if (dark) ActionBlue else MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(12.dp)
-    val shadow = if (dark) container.copy(alpha = 0.40f) else Color(0xFF1D4ED8).copy(alpha = 0.25f)
-    Button(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .shadow(8.dp, shape, clip = false, ambientColor = shadow, spotColor = shadow),
-        shape = shape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = Color.White,
-            disabledContainerColor = container.copy(alpha = 0.35f),
-            disabledContentColor = Color.White.copy(alpha = 0.7f)
-        ),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp,
-            focusedElevation = 0.dp,
-            hoveredElevation = 0.dp,
-            disabledElevation = 0.dp
-        )
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                Modifier.size(16.dp),
-                strokeWidth = 2.dp,
-                color = Color.White
-            )
-            Spacer(Modifier.width(10.dp))
-        } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-    }
+    DimensionalButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
+        loading = loading,
+        topColor = lerp(container, Color.White, if (dark) 0.10f else 0.18f),
+        bottomColor = lerp(container, Color.Black, if (dark) 0.16f else 0.10f),
+        contentColor = Color.White,
+        borderColor = Color.White.copy(alpha = if (dark) 0.18f else 0.24f),
+        shadowColor = container.copy(alpha = if (dark) 0.42f else 0.30f),
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -467,29 +443,236 @@ fun SecondaryButton(
     onClick: () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(12.dp)
-    val fill = if (dark) Color.White.copy(alpha = 0.045f) else Color.White
-    val border = if (dark) Color.White.copy(alpha = 0.13f) else Color(0xFFD8DFE9)
-    val shadow = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.22f)
-    OutlinedButton(
-        onClick = onClick,
+    DimensionalButton(
+        text = text,
+        modifier = modifier,
+        icon = icon,
         enabled = enabled,
-        modifier = modifier
+        loading = false,
+        topColor = if (dark) Color.White.copy(alpha = 0.075f) else Color.White,
+        bottomColor = if (dark) Color.White.copy(alpha = 0.025f) else Color(0xFFEEF3F9),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        borderColor = if (dark) Color.White.copy(alpha = 0.13f) else Color(0xFFD3DCE8),
+        shadowColor = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.20f),
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun DimensionalButton(
+    text: String,
+    modifier: Modifier,
+    icon: ImageVector?,
+    enabled: Boolean,
+    loading: Boolean,
+    topColor: Color,
+    bottomColor: Color,
+    contentColor: Color,
+    borderColor: Color,
+    shadowColor: Color,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(13.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val active = enabled && !loading
+    val offsetY by animateDpAsState(
+        targetValue = if (pressed && active) 1.5.dp else 0.dp,
+        label = "buttonPress"
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (pressed && active) 2.dp else 7.dp,
+        label = "buttonElevation"
+    )
+    val resolvedContent = if (enabled) contentColor else contentColor.copy(alpha = 0.72f)
+    Box(
+        modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .shadow(3.dp, shape, clip = false, ambientColor = shadow, spotColor = shadow),
-        shape = shape,
-        border = BorderStroke(1.dp, border),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = fill,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
+            .height(42.dp)
+            .offset(y = offsetY)
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                clip = false,
+                ambientColor = shadowColor,
+                spotColor = shadowColor
+            )
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
+            .border(1.dp, borderColor, shape)
+            .clickable(
+                enabled = active,
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .graphicsLayer(alpha = if (enabled) 1f else 0.55f),
+        contentAlignment = Alignment.Center
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(8.dp))
+        Row(
+            Modifier.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    Modifier.size(15.dp),
+                    strokeWidth = 2.dp,
+                    color = resolvedContent
+                )
+                Spacer(Modifier.width(7.dp))
+            } else if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = resolvedContent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = resolvedContent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun IconAction3D(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 42.dp,
+    iconSize: Dp = 18.dp,
+    shape: Shape = RoundedCornerShape(13.dp),
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    solid: Boolean = false,
+    enabled: Boolean = true
+) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val top = when {
+        solid -> lerp(accent, Color.White, 0.16f)
+        dark -> Color.White.copy(alpha = 0.075f)
+        else -> Color.White
+    }
+    val bottom = when {
+        solid -> lerp(accent, Color.Black, 0.12f)
+        dark -> Color.White.copy(alpha = 0.025f)
+        else -> Color(0xFFEEF3F9)
+    }
+    val border = when {
+        solid -> Color.White.copy(alpha = 0.22f)
+        dark -> Color.White.copy(alpha = 0.13f)
+        else -> Color(0xFFD3DCE8)
+    }
+    val content = if (solid) Color.White else tint
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val offsetY by animateDpAsState(
+        targetValue = if (pressed && enabled) 1.5.dp else 0.dp,
+        label = "iconActionPress"
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (pressed && enabled) 2.dp else 5.dp,
+        label = "iconActionElevation"
+    )
+    val glow = if (solid) accent.copy(alpha = 0.34f)
+    else if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.20f)
+    Box(
+        modifier
+            .size(size)
+            .offset(y = offsetY)
+            .shadow(elevation, shape, clip = false, ambientColor = glow, spotColor = glow)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .border(1.dp, border, shape)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .graphicsLayer(alpha = if (enabled) 1f else 0.50f),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = content,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+@Composable
+fun CompactAction3D(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    destructive: Boolean = false
+) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(10.dp)
+    val content = when {
+        destructive -> MaterialTheme.colorScheme.error
+        enabled -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val top = if (dark) Color.White.copy(alpha = 0.075f) else Color.White
+    val bottom = if (dark) Color.White.copy(alpha = 0.025f) else Color(0xFFEEF3F9)
+    val border = if (dark) Color.White.copy(alpha = 0.13f) else Color(0xFFD3DCE8)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val offsetY by animateDpAsState(
+        targetValue = if (pressed && enabled) 1.5.dp else 0.dp,
+        label = "compactActionPress"
+    )
+    Box(
+        modifier
+            .height(34.dp)
+            .offset(y = offsetY)
+            .shadow(
+                3.dp,
+                shape,
+                clip = false,
+                ambientColor = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.18f),
+                spotColor = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.18f)
+            )
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .border(1.dp, border, shape)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .graphicsLayer(alpha = if (enabled) 1f else 0.50f)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -540,11 +723,11 @@ fun EmptyState(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 18.dp),
+        modifier.fillMaxWidth().padding(vertical = 22.dp, horizontal = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        IconTile(icon, MaterialTheme.colorScheme.primary, size = 64)
+        IconTile(icon, MaterialTheme.colorScheme.primary, size = 60)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             message,
@@ -553,7 +736,9 @@ fun EmptyState(
             textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(actionLabel) }
+            Box(Modifier.fillMaxWidth(0.72f)) {
+                SecondaryButton(actionLabel, onClick = onAction)
+            }
         }
     }
 }
@@ -891,23 +1076,15 @@ fun HeaderIconButton(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = CircleShape
-    val fill = if (dark) AppCardTop else Color.White
-    val border = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFFDCE3EC)
-    val glow = if (dark) AppShadow else Color(0xFF64748B).copy(alpha = 0.24f)
-    Box(
-        Modifier
-            .size(42.dp)
-            .shadow(3.dp, shape, clip = false, ambientColor = glow, spotColor = glow)
-            .clip(shape)
-            .background(fill)
-            .border(1.dp, border, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
-    }
+    IconAction3D(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        size = 42.dp,
+        iconSize = 20.dp,
+        shape = CircleShape,
+        tint = tint
+    )
 }
 
 @Composable
@@ -919,9 +1096,9 @@ fun ActionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    GlassCard(modifier = modifier, onClick = onClick, padding = 12) {
-        IconTile(icon, accent, size = 42, solid = true)
-        Spacer(Modifier.height(11.dp))
+    GlassCard(modifier = modifier, onClick = onClick, padding = 10) {
+        IconTile(icon, accent, size = 40, solid = true)
+        Spacer(Modifier.height(9.dp))
         Text(
             title,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, lineHeight = 15.sp),

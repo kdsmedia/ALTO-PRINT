@@ -29,13 +29,12 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.RotateRight
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -66,11 +65,11 @@ import com.altomedia.altoprint.image.ImageEditor
 import com.altomedia.altoprint.ui.components.AppScaffold
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.PrimaryButton
 import com.altomedia.altoprint.ui.components.ScreenScroll
 import com.altomedia.altoprint.ui.components.SectionTitle
-import com.altomedia.altoprint.ui.components.SecondaryButton
 import com.altomedia.altoprint.ui.components.Tone
 import com.altomedia.altoprint.ui.components.rememberContainer
 import com.altomedia.altoprint.ui.print.displayName
@@ -166,23 +165,7 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
 
     AppScaffold(
         title = "Scan Editor",
-        onBack = onBack,
-        actions = {
-            IconButton(
-                enabled = edited != null,
-                onClick = {
-                    scope.launch {
-                        val file = withContext(Dispatchers.IO) { saveCopy() }
-                        if (file != null) {
-                            savedFile = file
-                            message = "Tersimpan: ${file.name} (${file.parentFile?.name})"
-                        } else {
-                            message = "Gagal menyimpan gambar."
-                        }
-                    }
-                }
-            ) { Icon(Icons.Outlined.Check, contentDescription = "Konfirmasi simpan") }
-        }
+        onBack = onBack
     ) {
         ScreenScroll {
             if (uri == null) {
@@ -226,28 +209,42 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { commit(edit.copy(rotationDegrees = (edit.rotationDegrees + 90) % 360)) }) {
-                        Icon(Icons.Outlined.RotateRight, contentDescription = "Putar 90°")
-                    }
-                    IconButton(onClick = {
-                        if (undoStack.isNotEmpty()) {
-                            redoStack.add(edit)
-                            edit = undoStack.removeAt(undoStack.lastIndex)
-                        }
-                    }, enabled = undoStack.isNotEmpty()) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
-                    }
-                    IconButton(onClick = {
-                        if (redoStack.isNotEmpty()) {
-                            undoStack.add(edit)
-                            edit = redoStack.removeAt(redoStack.lastIndex)
-                        }
-                    }, enabled = redoStack.isNotEmpty()) {
-                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
-                    }
-                    IconButton(onClick = { commit(ImageEditState()) }) {
-                        Icon(Icons.Outlined.RestartAlt, contentDescription = "Reset")
-                    }
+                    IconAction3D(
+                        Icons.AutoMirrored.Outlined.RotateRight,
+                        contentDescription = "Putar 90°",
+                        onClick = { commit(edit.copy(rotationDegrees = (edit.rotationDegrees + 90) % 360)) },
+                        size = 42.dp
+                    )
+                    IconAction3D(
+                        Icons.AutoMirrored.Filled.Undo,
+                        contentDescription = "Undo",
+                        onClick = {
+                            if (undoStack.isNotEmpty()) {
+                                redoStack.add(edit)
+                                edit = undoStack.removeAt(undoStack.lastIndex)
+                            }
+                        },
+                        size = 42.dp,
+                        enabled = undoStack.isNotEmpty()
+                    )
+                    IconAction3D(
+                        Icons.AutoMirrored.Filled.Redo,
+                        contentDescription = "Redo",
+                        onClick = {
+                            if (redoStack.isNotEmpty()) {
+                                undoStack.add(edit)
+                                edit = redoStack.removeAt(redoStack.lastIndex)
+                            }
+                        },
+                        size = 42.dp,
+                        enabled = redoStack.isNotEmpty()
+                    )
+                    IconAction3D(
+                        Icons.Outlined.RestartAlt,
+                        contentDescription = "Reset",
+                        onClick = { commit(ImageEditState()) },
+                        size = 42.dp
+                    )
                 }
 
                 Row(
@@ -342,45 +339,66 @@ fun ScanEditorScreen(onBack: () -> Unit, onPreview: () -> Unit) {
                     InfoBanner(text = message!!, tone = Tone.SUCCESS)
                 }
 
-                PrimaryButton("Simpan Hasil", icon = Icons.Outlined.Save, enabled = edited != null) {
-                    scope.launch {
-                        val file = withContext(Dispatchers.IO) { saveCopy() }
-                        if (file != null) {
-                            savedFile = file
-                            message = "Tersimpan: ${file.name} (${file.parentFile?.name})"
-                        } else {
-                            message = "Gagal menyimpan gambar."
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PrimaryButton(
+                        "Simpan Hasil",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Save,
+                        enabled = edited != null
+                    ) {
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { saveCopy() }
+                            if (file != null) {
+                                savedFile = file
+                                message = "Tersimpan: ${file.name} (${file.parentFile?.name})"
+                            } else {
+                                message = "Gagal menyimpan gambar."
+                            }
                         }
                     }
-                }
-                SecondaryButton("Bagikan hasil", icon = Icons.Outlined.Share, enabled = savedFile != null) {
-                    savedFile?.let { FileSharing.share(context, listOf(it)) }
-                }
-                SecondaryButton("Cetak Langsung", icon = Icons.Outlined.Print, enabled = edited != null) {
-                    scope.launch {
-                        val file = withContext(Dispatchers.IO) { saveCopy() }
-                        if (file != null) {
-                            val fileUri = FileProvider.getUriForFile(
-                                context, "${context.packageName}.fileprovider", file
-                            )
-                            container.printDraft.set(
-                                PrintDraft(
-                                    title = file.name,
-                                    kind = JobKind.PHOTO,
-                                    sourceUris = listOf(fileUri.toString()),
-                                    pageSelection = null,
-                                    pageCount = 1,
-                                    settings = PrintSettings(
-                                        colorMode = if (edit.grayscale || edit.threshold)
-                                            ColorMode.BLACK_WHITE else ColorMode.COLOR
+                    IconAction3D(
+                        Icons.Outlined.Share,
+                        contentDescription = "Bagikan hasil",
+                        onClick = { savedFile?.let { FileSharing.share(context, listOf(it)) } },
+                        size = 42.dp,
+                        enabled = savedFile != null
+                    )
+                    IconAction3D(
+                        Icons.Outlined.Print,
+                        contentDescription = "Cetak Langsung",
+                        onClick = {
+                            scope.launch {
+                                val file = withContext(Dispatchers.IO) { saveCopy() }
+                                if (file != null) {
+                                    val fileUri = FileProvider.getUriForFile(
+                                        context, "${context.packageName}.fileprovider", file
                                     )
-                                )
-                            )
-                            onPreview()
-                        } else {
-                            message = "Gagal menyiapkan berkas cetak."
-                        }
-                    }
+                                    container.printDraft.set(
+                                        PrintDraft(
+                                            title = file.name,
+                                            kind = JobKind.PHOTO,
+                                            sourceUris = listOf(fileUri.toString()),
+                                            pageSelection = null,
+                                            pageCount = 1,
+                                            settings = PrintSettings(
+                                                colorMode = if (edit.grayscale || edit.threshold)
+                                                    ColorMode.BLACK_WHITE else ColorMode.COLOR
+                                            )
+                                        )
+                                    )
+                                    onPreview()
+                                } else {
+                                    message = "Gagal menyiapkan berkas cetak."
+                                }
+                            }
+                        },
+                        size = 42.dp,
+                        enabled = edited != null
+                    )
                 }
             }
         }

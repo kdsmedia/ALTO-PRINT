@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
@@ -144,9 +145,24 @@ fun PrinterStatusScreen(onBack: () -> Unit, onOpenUsb: () -> Unit) {
                     )
                 }
 
-                PrimaryButton("Perbarui status", icon = Icons.Outlined.Refresh, loading = refreshing) { refreshPort() }
-                Spacer(Modifier.height(10.dp))
-                SecondaryButton("Kelola perangkat USB", icon = Icons.Outlined.Usb, onClick = onOpenUsb)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PrimaryButton(
+                        "Perbarui",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Refresh,
+                        loading = refreshing
+                    ) { refreshPort() }
+                    SecondaryButton(
+                        "Kelola USB",
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Usb,
+                        onClick = onOpenUsb
+                    )
+                }
             } else {
                 InfoBanner(
                     title = "Printer belum terhubung",

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,9 +55,11 @@ import com.altomedia.altoprint.data.db.PrintHistoryEntity
 import com.altomedia.altoprint.files.FileSharing
 import com.altomedia.altoprint.files.StoredFile
 import com.altomedia.altoprint.ui.components.AppScaffold
+import com.altomedia.altoprint.ui.components.CompactAction3D
 import com.altomedia.altoprint.ui.components.ConfirmDialog
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
+import com.altomedia.altoprint.ui.components.IconAction3D
 import com.altomedia.altoprint.ui.components.IconTile
 import com.altomedia.altoprint.ui.components.InfoBanner
 import com.altomedia.altoprint.ui.components.KeyValueRow
@@ -92,9 +93,11 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
         title = "Print Queue",
         onBack = onBack,
         actions = {
-            IconButton(onClick = onHistory) {
-                Icon(Icons.Outlined.History, contentDescription = "Riwayat cetak")
-            }
+            IconAction3D(
+                Icons.Outlined.History,
+                contentDescription = "Riwayat cetak",
+                onClick = onHistory
+            )
         }
     ) {
         ScreenScroll {
@@ -155,11 +158,13 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             val retryable = job.state == com.altomedia.altoprint.core.model.PrintJobState.FAILED ||
                                 job.state == com.altomedia.altoprint.core.model.PrintJobState.CANCELLED
                             if (retryable) {
-                                TextButton(
+                                CompactAction3D(
+                                    "Retry",
+                                    Icons.Outlined.Replay,
                                     enabled = connected,
                                     onClick = {
                                         scope.launch {
@@ -170,23 +175,21 @@ fun QueueScreen(onBack: () -> Unit, onHistory: () -> Unit = {}) {
                                             container.printJobManager.requestProcessing()
                                         }
                                     }
-                                ) {
-                                    Icon(Icons.Outlined.Replay, contentDescription = null)
-                                    Text("Retry", modifier = Modifier.padding(start = 4.dp))
-                                }
+                                )
                             }
-                            TextButton(
-                                onClick = { container.printJobManager.cancel(job.id) },
+                            CompactAction3D(
+                                "Batalkan",
+                                Icons.Outlined.Cancel,
                                 enabled = job.state != com.altomedia.altoprint.core.model.PrintJobState.FAILED &&
-                                    job.state != com.altomedia.altoprint.core.model.PrintJobState.CANCELLED
-                            ) {
-                                Icon(Icons.Outlined.Cancel, contentDescription = null)
-                                Text("Batalkan", modifier = Modifier.padding(start = 4.dp))
-                            }
-                            TextButton(onClick = { scope.launch { container.printRepository.remove(job.id) } }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
-                                Text("Hapus", modifier = Modifier.padding(start = 4.dp))
-                            }
+                                    job.state != com.altomedia.altoprint.core.model.PrintJobState.CANCELLED,
+                                onClick = { container.printJobManager.cancel(job.id) }
+                            )
+                            CompactAction3D(
+                                "Hapus",
+                                Icons.Outlined.DeleteOutline,
+                                destructive = true,
+                                onClick = { scope.launch { container.printRepository.remove(job.id) } }
+                            )
                         }
                     }
                 }
@@ -262,21 +265,18 @@ fun HistoryScreen(onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(
+                            CompactAction3D(
+                                "Cetak ulang",
+                                Icons.Outlined.Replay,
                                 enabled = connected && item.sourceUri != null,
-                                onClick = {
-                                    scope.launch {
-                                        container.printJobManager.retry(item)
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Outlined.Replay, contentDescription = null)
-                                Text("Cetak ulang", modifier = Modifier.padding(start = 4.dp))
-                            }
-                            TextButton(onClick = { deleting = item }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
-                                Text("Hapus", modifier = Modifier.padding(start = 4.dp))
-                            }
+                                onClick = { scope.launch { container.printJobManager.retry(item) } }
+                            )
+                            CompactAction3D(
+                                "Hapus",
+                                Icons.Outlined.DeleteOutline,
+                                destructive = true,
+                                onClick = { deleting = item }
+                            )
                         }
                     }
                 }
@@ -351,12 +351,17 @@ fun FileManagerScreen(onBack: () -> Unit) {
         title = "Local File",
         onBack = onBack,
         actions = {
-            IconButton(onClick = { searchOpen = !searchOpen }) {
-                Icon(Icons.Outlined.Search, contentDescription = "Cari")
-            }
-            IconButton(onClick = { refresh(); message = null }) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang")
-            }
+            IconAction3D(
+                Icons.Outlined.Search,
+                contentDescription = "Cari",
+                onClick = { searchOpen = !searchOpen }
+            )
+            Spacer(Modifier.width(8.dp))
+            IconAction3D(
+                Icons.Outlined.Refresh,
+                contentDescription = "Muat ulang",
+                onClick = { refresh(); message = null }
+            )
         }
     ) {
         ScreenScroll {
@@ -414,9 +419,13 @@ fun FileManagerScreen(onBack: () -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { actionTarget = file }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "Aksi berkas")
-                            }
+                            IconAction3D(
+                                Icons.Outlined.MoreVert,
+                                contentDescription = "Aksi berkas",
+                                onClick = { actionTarget = file },
+                                size = 38.dp,
+                                iconSize = 18.dp
+                            )
                         }
                         if (index != filtered.lastIndex) {
                             androidx.compose.material3.HorizontalDivider(
