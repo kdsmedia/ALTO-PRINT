@@ -1,10 +1,13 @@
 package com.altomedia.altoprint.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +84,7 @@ import com.altomedia.altoprint.pdf.PageSelection
 import com.altomedia.altoprint.pdf.PdfDocumentSource
 import com.altomedia.altoprint.print.SourcePageRenderer
 import com.altomedia.altoprint.ui.components.AppScaffold
+import com.altomedia.altoprint.ui.components.CompactAction3D
 import com.altomedia.altoprint.ui.components.EmptyState
 import com.altomedia.altoprint.ui.components.GlassCard
 import com.altomedia.altoprint.ui.components.InfoBanner
@@ -743,6 +748,8 @@ fun DocumentPrintScreen(
     var computing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var advanced by remember { mutableStateOf(false) }
+    var pdfPreview by remember { mutableStateOf<Bitmap?>(null) }
+    var pdfPreviewPage by remember { mutableStateOf<Int?>(null) }
 
     val renderer = remember { SourcePageRenderer(context, container.imageEngine) }
     val mime = uri?.let { mimeOf(context, it) } ?: ""
@@ -803,6 +810,27 @@ fun DocumentPrintScreen(
         }
     }
 
+    LaunchedEffect(uri, selection, isPdf) {
+        val picked = uri
+        if (picked == null || !isPdf) {
+            pdfPreview = null
+            pdfPreviewPage = null
+            return@LaunchedEffect
+        }
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                PdfDocumentSource(context, picked).use { source ->
+                    val page = runCatching {
+                        PageSelection.parse(selection, source.pageCount).firstOrNull() ?: 0
+                    }.getOrDefault(0)
+                    (page + 1) to source.renderPage(page, 240, 320)
+                }
+            }.getOrNull()
+        }
+        pdfPreviewPage = result?.first
+        pdfPreview = result?.second
+    }
+
     val blocking = settings.blockingErrors()
     val canPreview = uri != null && (pageCount ?: 0) > 0 && error == null && blocking.isEmpty()
     val startPreview: () -> Unit = {
@@ -825,7 +853,7 @@ fun DocumentPrintScreen(
 
     AppScaffold(
         title = if (pdfOnly) "Cetak PDF" else "Cetak Dokumen",
-        subtitle = if (pdfOnly) "Pilih halaman PDF" else "PDF, teks, atau gambar",
+        subtitle = if (pdfOnly) "Pilih halaman, lalu cetak" else "PDF, teks, atau gambar",
         onBack = onBack,
         actions = {
             if (uri != null) {
@@ -851,7 +879,7 @@ fun DocumentPrintScreen(
                         EmptyState(
                             icon = if (pdfOnly) Icons.Outlined.PictureAsPdf else Icons.Outlined.Description,
                             title = "Belum ada berkas",
-                            message = if (pdfOnly) "Pilih berkas PDF untuk dicetak."
+                            message = if (pdfOnly) "Pilih PDF, lalu atur halaman yang akan dicetak."
                             else "Pilih PDF, berkas teks, atau gambar dari penyimpanan.",
                             actionLabel = "Pilih berkas",
                             onAction = { launchPicker() }
@@ -864,9 +892,29 @@ fun DocumentPrintScreen(
                             )
                         ) {
                             StatusPill("PDF", Tone.NEUTRAL)
-                            StatusPill("TXT", Tone.NEUTRAL)
-                            if (!pdfOnly) StatusPill("Gambar", Tone.NEUTRAL)
+                            if (!pdfOnly) {
+                                StatusPill("TXT", Tone.NEUTRAL)
+                                StatusPill("Gambar", Tone.NEUTRAL)
+                            }
                         }
+                    } else if (pdfOnly && isPdf) {
+                        PdfFileHeroContent(
+                            name = displayName(context, uri!!),
+                            totalPages = pdfTotal,
+                            selectedPages = pageCount,
+                            computing = computing,
+                            preview = pdfPreview,
+                            previewPage = pdfPreviewPage,
+                            onChange = { launchPicker() },
+                            onClear = {
+                                uri = null
+                                selection = "all"
+                                pageCount = null
+                                pdfTotal = null
+                                error = null
+                                advanced = false
+                            }
+                        )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconTile(
@@ -938,9 +986,18 @@ fun DocumentPrintScreen(
                 if (uri != null && isPdf) {
                     val total = pdfTotal ?: 0
                     GlassCard(padding = 12) {
-                        SectionTitle("Halaman PDF")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SectionTitle(
+                                "Pemilihan halaman",
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusPill(
+                                if (computing) "Menghitung" else "${pageCount ?: 0} dipilih",
+                                if (computing) Tone.INFO else Tone.NEUTRAL
+                            )
+                        }
                         Text(
-                            "Pilih cepat atau tulis rentang sendiri.",
+                            "Total ${pdfTotal ?: "-"} halaman · pilih cepat atau tulis rentang sendiri.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1104,7 +1161,9 @@ fun DocumentPrintScreen(
                 canPrint = canPreview,
                 computing = computing,
                 pageCount = pageCount,
+                totalPages = if (pdfOnly) pdfTotal else null,
                 copies = settings.copies,
+                actionLabel = if (pdfOnly) "Pratinjau PDF" else "Pratinjau & Cetak",
                 onPrint = startPreview
             )
         }
@@ -1192,11 +1251,114 @@ private fun DocumentSettingTile(
 }
 
 @Composable
+private fun PdfFileHeroContent(
+    name: String,
+    totalPages: Int?,
+    selectedPages: Int?,
+    computing: Boolean,
+    preview: Bitmap?,
+    previewPage: Int?,
+    onChange: () -> Unit,
+    onClear: () -> Unit
+) {
+    val previewShape = RoundedCornerShape(12.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(86.dp, 112.dp)
+                .clip(previewShape)
+                .background(Color.White)
+                .border(1.dp, MaterialTheme.colorScheme.outline, previewShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (preview != null) {
+                Image(
+                    preview.asImageBitmap(),
+                    contentDescription = "Pratinjau halaman PDF",
+                    modifier = Modifier.fillMaxSize().padding(3.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Text(
+                        "Hal. ${previewPage ?: 1}",
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                Icon(
+                    Icons.Outlined.PictureAsPdf,
+                    contentDescription = null,
+                    tint = AccentCyan,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StatusPill("PDF", Tone.NEUTRAL)
+                Text(
+                    when {
+                        computing -> "Menghitung halaman…"
+                        totalPages != null -> "$totalPages halaman · ${selectedPages ?: 0} dipilih"
+                        else -> "Belum siap"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompactAction3D(
+                    "Ganti PDF",
+                    Icons.Outlined.UploadFile,
+                    onClick = onChange,
+                    modifier = Modifier.weight(1f)
+                )
+                IconAction3D(
+                    Icons.Outlined.Close,
+                    contentDescription = "Kosongkan pilihan PDF",
+                    onClick = onClear,
+                    size = 34.dp,
+                    iconSize = 16.dp
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun DocumentPrintBottomBar(
     canPrint: Boolean,
     computing: Boolean,
     pageCount: Int?,
+    totalPages: Int? = null,
     copies: Int,
+    actionLabel: String,
     onPrint: () -> Unit
 ) {
     Surface(
@@ -1228,8 +1390,10 @@ private fun DocumentPrintBottomBar(
                     maxLines = 1
                 )
                 Text(
-                    if (pageCount != null) "$pageCount halaman · $copies salinan"
-                    else "Pilih berkas terlebih dahulu",
+                    if (pageCount != null) {
+                        if (totalPages != null) "$pageCount dari $totalPages halaman · $copies salinan"
+                        else "$pageCount halaman · $copies salinan"
+                    } else "Pilih berkas terlebih dahulu",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1237,7 +1401,7 @@ private fun DocumentPrintBottomBar(
                 )
             }
             PrimaryButton(
-                if (computing) "Menyiapkan…" else "Pratinjau & Cetak",
+                if (computing) "Menyiapkan…" else actionLabel,
                 modifier = Modifier.weight(1.2f),
                 icon = Icons.Outlined.Print,
                 enabled = canPrint && !computing,

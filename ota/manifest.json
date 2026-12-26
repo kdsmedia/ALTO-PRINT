@@ -1,22 +1,22 @@
 {
   "app_name": "AltoPrint",
-  "version_name": "1.0.15",
-  "version_code": 16,
+  "version_name": "1.0.16",
+  "version_code": 17,
   "minimum_version_code": 1,
   "mandatory": false,
-  "apk_file": "AltoPrint-1.0.15-release.apk",
-  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.15-release.apk",
-  "sha256": "167136cd21e12ab267741f6c7c3b6fdadb5f956aca9e0e19cb7fcec1e8118aa7",
+  "apk_file": "AltoPrint-1.0.16-release.apk",
+  "apk_url": "https://raw.githubusercontent.com/kdsmedia/ALTO-PRINT/main/ALTOMEDIA/apk/AltoPrint-1.0.16-release.apk",
+  "sha256": "a0ffe84d791cd0f18431ae50aa82a68be90df4ae86df8986df94d626fe066379",
   "release_date": "2026-12-26",
-  "title": "Pembaruan AltoPrint 1.0.15",
-  "description": "Halaman Cetak Dokumen dirombak agar lebih praktis: kartu berkas 3D, pemilih halaman cepat, kontrol pengaturan cepat, dan bilah pratinjau tetap.",
+  "title": "Pembaruan AltoPrint 1.0.16",
+  "description": "PDF Print kini menampilkan pratinjau halaman pertama, ringkasan halaman terpilih, dan pemilih rentang cepat dengan aksi cetak yang selalu terlihat.",
   "changelog": [
-    "Cetak Dokumen memakai kartu berkas 3D dengan status halaman dan aksi ganti/kosongkan.",
-    "Pemilih halaman PDF cepat: Semua, 1-3, 1-5, Ganjil, dan Genap.",
-    "Empat kontrol cepat 3D: kertas, salinan, warna, dan kualitas.",
-    "Pengaturan lengkap tetap tersedia lewat tombol Atur lengkap.",
-    "Bilah Pratinjau & Cetak tetap terlihat di bawah layar.",
-    "Perbaikan: rentang halaman kembali ke Semua saat berkas baru dipilih."
+    "PDF Print menampilkan pratinjau halaman pertama dalam bingkai 3D dengan nomor halaman.",
+    "Kartu PDF menampilkan total halaman dan jumlah halaman yang dipilih.",
+    "Chip cepat Semua, 1-3, 1-5, Ganjil, dan Genap tetap tersedia.",
+    "Kolom rentang manual tetap dipertahankan.",
+    "Bilah bawah menampilkan rincian halaman terpilih dan tombol Pratinjau PDF.",
+    "Pengaturan cepat dan pengaturan lengkap tetap tersedia tanpa fitur yang hilang."
   ],
   "size_bytes": 12231471
 }

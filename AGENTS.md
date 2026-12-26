@@ -19,7 +19,7 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 
 ## Identity
 
-- Current release: `1.0.15` (versionCode 16), signed with the ALTOMEDIA keystore.
+- Current release: `1.0.16` (versionCode 17), signed with the ALTOMEDIA keystore.
 
 - App/package: `AltoPrint` / `com.altomedia.altoprint`
 - Release keystore: local `ALTOMEDIA/jks/ALTOMEDIA.jks` (alias `kdsmedia`,
@@ -42,6 +42,8 @@ Release output: `app/build/outputs/apk/release/app-release.apk` and
 - Document Print uses a file card, quick PDF page ranges, four quick 3D setting
   tiles (paper, copies, color, quality), a collapsible full settings panel, and
   a sticky preview/print bar.
+- PDF Print adds a rendered first-page preview with a page badge, selected-page
+  summary, and PDF-specific sticky action label.
 - OTA checks on every app open/foreground and periodically while active. When a
   newer release exists, the update dialog appears without a manual check.
 - APK downloads stream directly over HTTPS into `filesDir/updates` with progress,
